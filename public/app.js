@@ -31,14 +31,13 @@ function avisar(msg) {
 }
 const caixaErros = (erros) => `<div class="erros" role="alert"><b>Não foi possível salvar:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
 
-// Topo com voltar, título e logo à direita. Na home, o topo some e entra o logo grande.
+// Cabeçalho único: menu e voltar à esquerda, título centralizado, logo à direita (na home o logo é o grande do centro).
+let tituloAtual = '', voltarAtual = null;
 function topo(titulo, voltar = '#/') {
-  $('#topo').hidden = !titulo;
-  if (!titulo) return;
-  $('#titulo').textContent = titulo;
-  $('#voltar').onclick = () => (location.hash = voltar);
+  tituloAtual = titulo || ''; voltarAtual = titulo ? voltar : null;
+  renderBarra();
   $('#controles').innerHTML = '';
-  document.title = `${titulo} · Mulligans`;
+  if (titulo) document.title = `${titulo} · Mulligans`;
 }
 const pode = (papel) => eu && ({ jogador: 1, editor: 2, admin: 3 }[eu.papel] >= { jogador: 1, editor: 2, admin: 3 }[papel]);
 
@@ -93,24 +92,23 @@ function avatarHTML(nome, foto, px = 40) {
 let pendentes = 0;      // cadastros aguardando aprovação (só o admin vê)
 async function sair() { await api('POST', '/api/sair', {}); eu = null; pendentes = 0; limparCache(); renderBarra(); location.hash = '#/entrar'; }
 function renderBarra() {
-  const b = $('#barra');
-  const esconder = !eu || /^#\/?imprimir\//.test(location.hash);
-  b.hidden = esconder; document.body.classList.toggle('com-barra', !esconder);
-  if (esconder) { b.innerHTML = ''; return; }
   const rota = location.hash.replace(/^#\/?/, '');
   const item = (href, rotulo, extra = '') => `<a class="mi${('#/' + rota) === href ? ' ativo' : ''}" href="${href}">${rotulo}${extra}</a>`;
   const badge = pendentes ? `<span class="nb" aria-label="${pendentes} pendentes">${pendentes}</span>` : '';
-  b.innerHTML = `<button class="mn" id="mn" aria-label="Abrir menu" aria-haspopup="true" aria-expanded="false">☰${badge}</button>
-    <a class="eu" href="#/conta" aria-label="Meu perfil">${avatarHTML(eu.nome, eu.foto, 40)}<b>${esc(eu.nome)}</b></a>
-    <button class="btn peq sec sair" id="sair-barra">Sair</button>
+  const menu = eu ? `<button class="mn" id="mn" aria-label="Abrir menu" aria-haspopup="true" aria-expanded="false">☰${badge}</button>` : '';
+  const voltar = eu && voltarAtual ? '<button class="mn" id="voltar" aria-label="Voltar">←</button>' : '';
+  const logo = tituloAtual ? '<img class="lg" src="logo.webp" alt="Mulligans">' : '';
+  $('#barra').innerHTML = `<div class="lado">${menu}${voltar}</div><h1 id="titulo">${esc(tituloAtual)}</h1><div class="lado dir">${logo}</div>` + (eu ? `
     <nav id="menu" hidden aria-label="Menu">
-      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/conta', 'Editar perfil')}
+      <a class="mi mi-perfil" href="#/conta">${avatarHTML(eu.nome, eu.foto, 40)}<span style="min-width:0"><b>${esc(eu.nome)}</b><small>Editar perfil</small></span></a><hr>
+      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}
       ${eu.gerencia ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
-    </nav>`;
+    </nav>` : '');
 }
 function fecharMenu() { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#mn').setAttribute('aria-expanded', 'false'); } }
 $('#barra').addEventListener('click', (e) => {
-  if (e.target.closest('#sair-barra,#sair-menu')) { sair(); return; }
+  if (e.target.closest('#sair-menu')) { sair(); return; }
+  if (e.target.closest('#voltar')) { location.hash = voltarAtual; return; }
   if (e.target.closest('#mn')) {
     const m = $('#menu'); m.hidden = !m.hidden; $('#mn').setAttribute('aria-expanded', String(!m.hidden)); return;
   }
