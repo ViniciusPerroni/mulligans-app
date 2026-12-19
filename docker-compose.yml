@@ -1,0 +1,25 @@
+# Sobe o app e o túnel do Tailscale (Funnel) juntos: docker compose up -d
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data            # banco SQLite e backups diários ficam aqui
+    ports:
+      - "127.0.0.1:3000:3000"   # acesso local no próprio notebook: http://localhost:3000
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: mulligans          # vira https://mulligans.<sua-rede>.ts.net
+    restart: unless-stopped
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/config/funnel.json
+      - TS_USERSPACE=true
+    volumes:
+      - ./data/tailscale:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    depends_on:
+      - app
