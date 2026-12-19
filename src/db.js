@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,12 +66,18 @@ const MIGRACOES = [
 
 export function abrirBanco(arquivo) {
   if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(arquivo), { recursive: true });
-  const db = new Database(arquivo);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
-  const versao = db.pragma('user_version', { simple: true });
+  const db = new DatabaseSync(arquivo);
+  // Ajuda para rodar várias operações como uma só (tudo ou nada).
+  db.transaction = (fn) => (...args) => {
+    db.exec('BEGIN');
+    try { const r = fn(...args); db.exec('COMMIT'); return r; }
+    catch (e) { db.exec('ROLLBACK'); throw e; }
+  };
+  if (arquivo !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
+  const versao = db.prepare('PRAGMA user_version').get().user_version;
   for (let i = versao; i < MIGRACOES.length; i++) {
-    db.transaction(() => { db.exec(MIGRACOES[i]); db.pragma(`user_version = ${i + 1}`); })();
+    db.transaction(() => { db.exec(MIGRACOES[i]); db.exec(`PRAGMA user_version = ${i + 1}`); })();
   }
   return db;
 }
