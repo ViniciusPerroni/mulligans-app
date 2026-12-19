@@ -35,7 +35,10 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
   });
 
   // ---------- Autenticação ----------
-  app.get('/api/eu', (req, res) => res.json({ user: req.user }));
+  app.get('/api/eu', (req, res) => {
+    const foto = req.user ? db.prepare('SELECT foto FROM users WHERE id=?').get(req.user.id).foto : '';
+    res.json({ user: req.user && { ...req.user, foto } });
+  });
 
   app.post('/api/entrar', limitarTentativas(limiteLogin), (req, res) => {
     const { email = '', senha = '' } = req.body || {};
@@ -43,7 +46,7 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
     if (!u || !conferirSenha(String(senha), u.senha)) return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     if (!u.aprovado) return res.status(403).json({ erro: 'Seu cadastro ainda aguarda a aprovação de um admin.' });
     res.cookie(COOKIE, criarSessao(db, u.id), opcoesCookie(req));
-    res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel } });
+    res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel, foto: u.foto } });
   });
 
   app.post('/api/cadastro', limitarTentativas(5), (req, res) => {

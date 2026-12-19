@@ -45,6 +45,7 @@ const pode = (papel) => eu && ({ jogador: 1, editor: 2, admin: 3 }[eu.papel] >= 
 // ---------------- Rotas ----------------
 const rotas = [
   [/^$/, home],
+  [/^guias$/, guias],
   [/^deck\/([^/]+)$/, verDeck],
   [/^imprimir\/([^/]+)$/, imprimir],
   [/^entrar$/, entrar],
@@ -61,6 +62,7 @@ async function rotear() {
   // Sem login, só as telas de entrar e cadastro aparecem. Logado, não há por que ver o login.
   if (!eu && !/^(entrar|cadastro)$/.test(r)) { location.hash = '#/entrar'; return; }
   if (eu && r === 'entrar') { location.hash = '#/'; return; }
+  renderBarra(); contarPendentes();
   for (const [re, fn] of rotas) {
     const m = re.exec(r);
     if (m) {
@@ -77,19 +79,73 @@ async function rotear() {
   location.hash = '#/';
 }
 
-// ---------------- Home ----------------
-async function home() {
+// ---------------- Barra do usuário ----------------
+const COR_AV = ['#e3262b', '#ff5a1f', '#c2185b', '#7b1fa2', '#1565c0', '#00838f', '#2e7d32', '#b8860b'];
+// Avatar: a foto do jogador ou, sem foto, um círculo colorido com as iniciais (a cor vem do nome).
+function avatarHTML(nome, foto, px = 40) {
+  const t = `width:${px}px;height:${px}px`;
+  if (foto) return `<img class="avt" src="${esc(foto)}" alt="" style="${t}">`;
+  const partes = String(nome || '?').trim().split(/\s+/);
+  const ini = ((partes[0][0] || '?') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+  let h = 0; for (const ch of String(nome || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `<span class="avt" style="${t};background:${COR_AV[h % COR_AV.length]};font-size:${Math.round(px * 0.4)}px" aria-hidden="true">${esc(ini)}</span>`;
+}
+let pendentes = 0;      // cadastros aguardando aprovação (só o admin vê)
+async function sair() { await api('POST', '/api/sair', {}); eu = null; pendentes = 0; limparCache(); renderBarra(); location.hash = '#/entrar'; }
+function renderBarra() {
+  const b = $('#barra');
+  const esconder = !eu || /^#\/?imprimir\//.test(location.hash);
+  b.hidden = esconder; document.body.classList.toggle('com-barra', !esconder);
+  if (esconder) { b.innerHTML = ''; return; }
+  const rota = location.hash.replace(/^#\/?/, '');
+  const item = (href, rotulo, extra = '') => `<a class="mi${('#/' + rota) === href ? ' ativo' : ''}" href="${href}">${rotulo}${extra}</a>`;
+  const badge = pendentes ? `<span class="nb" aria-label="${pendentes} pendentes">${pendentes}</span>` : '';
+  b.innerHTML = `<button class="mn" id="mn" aria-label="Abrir menu" aria-haspopup="true" aria-expanded="false">☰${badge}</button>
+    <a class="eu" href="#/conta" aria-label="Meu perfil">${avatarHTML(eu.nome, eu.foto, 40)}<b>${esc(eu.nome)}</b></a>
+    <button class="btn peq sec sair" id="sair-barra">Sair</button>
+    <nav id="menu" hidden aria-label="Menu">
+      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/conta', 'Editar perfil')}
+      ${pode('admin') ? item('#/usuarios', 'Usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
+    </nav>`;
+}
+function fecharMenu() { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#mn').setAttribute('aria-expanded', 'false'); } }
+$('#barra').addEventListener('click', (e) => {
+  if (e.target.closest('#sair-barra,#sair-menu')) { sair(); return; }
+  if (e.target.closest('#mn')) {
+    const m = $('#menu'); m.hidden = !m.hidden; $('#mn').setAttribute('aria-expanded', String(!m.hidden)); return;
+  }
+  if (e.target.closest('a')) fecharMenu();
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('#barra')) fecharMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+async function contarPendentes() {
+  if (!pode('admin')) return;
+  try {
+    const n = (await api('GET', '/api/usuarios')).filter(u => !u.aprovado).length;
+    if (n !== pendentes) { pendentes = n; renderBarra(); }
+  } catch { /* sem aviso de pendentes */ }
+}
+
+// ---------------- Home: três botões grandes ----------------
+function home() {
   topo(null);
-  document.title = 'Mulligans · Guias de Sideboard';
-  const ds = await decks();
-  const nav = eu
-    ? `<a class="btn peq" href="#/partidas">Minhas partidas</a>
-       ${pode('admin') ? '<a class="btn peq sec" href="#/usuarios">Usuários</a>' : ''}
-       <a class="btn peq sec" href="#/conta">${esc(eu.nome)}</a>`
-    : `<a class="btn peq" href="#/entrar">Entrar</a><a class="btn peq sec" href="#/cadastro">Criar conta</a>`;
+  document.title = 'Mulligans';
   tela.innerHTML = `
-    <div class="hero"><img src="logo.webp" alt="Mulligans · Magic: The Gathering" width="480" height="502"><p>Guias de Sideboard</p></div>
-    <div class="nav">${nav}</div>
+    <div class="hero"><img src="logo.webp" alt="Mulligans · Magic: The Gathering" width="480" height="502"></div>
+    <p class="mt" style="text-align:center;margin:0">Olá, <b>${esc(eu.nome)}</b></p>
+    <nav class="hub" aria-label="Menu principal">
+      <a class="grande" href="#/guias"><span class="ic" aria-hidden="true">📖</span><b>Guias de side</b><span>O que entra e o que sai em cada matchup</span></a>
+      <a class="grande" href="#/partidas"><span class="ic" aria-hidden="true">🎴</span><b>Registro de partidas</b><span>Seus resultados e estatísticas</span></a>
+      <a class="grande" href="#/conta"><span class="ic" aria-hidden="true">👤</span><b>Perfil do jogador</b><span>Nicks, foto e equipe</span></a>
+    </nav>`;
+}
+
+// ---------------- Guias de side ----------------
+async function guias() {
+  topo('Guias de side');
+  document.title = 'Guias de Sideboard · Mulligans';
+  const ds = await decks();
+  tela.innerHTML = `
     <section class="av"><h2>Como usar</h2>
       <p class="cp"><b>Torneio competitivo:</b> baixe e imprima o PDF de side do deck, que traz só o que entra e o que sai, sem anotações extras. Não consulte este app durante o evento.</p>
       <p><b>Este app</b> (dicas, posturas e listas) é para eventos regulares (REL Regular), jogos casuais e partidas online.</p>
@@ -103,7 +159,7 @@ async function home() {
 // ---------------- Deck ----------------
 async function verDeck(id) {
   const D = await deck(id);
-  topo(D.nome);
+  topo(D.nome, '#/guias');
   let stats = {};
   if (eu) {
     try {
@@ -241,7 +297,7 @@ async function conta() {
     <p>${esc(eu.nome)} · ${esc(eu.email)} · <b>${esc(eu.papel)}</b></p>
     <label>Foto</label>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <img id="foto" alt="Foto de perfil" width="96" height="96" style="border-radius:50%;object-fit:cover;background:var(--card2)" hidden>
+      <span id="foto"></span>
       <div><input id="arq" type="file" accept="image/*" hidden>
         <button class="btn peq sec" type="button" id="esc">Escolher foto</button>
         <button class="btn peq sec" type="button" id="rm" hidden>Remover</button></div>
@@ -253,8 +309,8 @@ async function conta() {
     <form class="form" id="fs"><label for="atual">Senha atual</label><input id="atual" name="atual" type="password" autocomplete="current-password" required>
     <label for="nova">Nova senha</label><input id="nova" name="nova" type="password" autocomplete="new-password" minlength="8" required>
     <div id="er2"></div><div class="acoes"><button class="btn" type="submit">Trocar senha</button></div></form>
-    <button class="btn sec" id="sair" style="margin-top:4px">Sair</button>`;
-  const mostrar = () => { $('#foto').hidden = !foto; if (foto) $('#foto').src = foto; $('#rm').hidden = !foto; };
+    `;
+  const mostrar = () => { $('#foto').innerHTML = avatarHTML(eu.nome, foto, 96); $('#rm').hidden = !foto; };
   mostrar();
   $('#esc').onclick = () => $('#arq').click();
   $('#rm').onclick = () => { foto = ''; fotoMudou = true; mostrar(); };
@@ -272,10 +328,9 @@ async function conta() {
   });
   enviar($('#fp'), '#er', async (d) => {
     if (fotoMudou) d.foto = foto;
-    await api('PUT', '/api/perfil', d); fotoMudou = false; avisar('Perfil salvo.');
+    await api('PUT', '/api/perfil', d); fotoMudou = false; eu.foto = foto; renderBarra(); avisar('Perfil salvo.');
   });
   enviar($('#fs'), '#er2', async (d) => { await api('PUT', '/api/eu/senha', d); avisar('Senha alterada.'); $('#fs').reset(); });
-  $('#sair').onclick = async () => { await api('POST', '/api/sair', {}); eu = null; limparCache(); location.hash = '#/'; };
 }
 
 // ---------------- Partidas ----------------
@@ -380,7 +435,7 @@ async function editarDeck(id) {
   const D = novo
     ? { nome: '', formato: 'Pauper', cores: '', cor: '#e3262b', resumo: '', planos: [], chave: [], posturas: { A: ['Agressor', '#e4002b'], K: ['Controle', '#1f6fd1'] }, lista: { Criaturas: [], Mágicas: [], Terrenos: [], Sideboard: [] }, lista_fonte: '', fonte: '', matchups: [] }
     : await deck(id);
-  topo(novo ? 'Novo deck' : 'Editar ' + D.nome, novo ? '#/' : '#/deck/' + id);
+  topo(novo ? 'Novo deck' : 'Editar ' + D.nome, novo ? '#/guias' : '#/deck/' + id);
   const linhaPostura = (k = '', n = '', c = '#888888') => `<div class="pst"><input value="${esc(k)}" maxlength="1" aria-label="Letra" placeholder="A"><input value="${esc(n)}" aria-label="Nome da postura" placeholder="Nome"><input type="color" value="${esc(c)}" aria-label="Cor"><button type="button" class="btn sec peq" aria-label="Remover">×</button></div>`;
   tela.innerHTML = `<form class="form" id="fm">
     <div class="lin"><div><label for="nome">Nome do deck</label><input id="nome" value="${esc(D.nome)}" required></div>
@@ -425,7 +480,7 @@ async function editarDeck(id) {
   };
   if ($('#del')) $('#del').onclick = async () => {
     if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar: apagar deck e matchups'; return; }
-    await api('DELETE', '/api/decks/' + id); limparCache(); avisar('Deck excluído.'); location.hash = '#/';
+    await api('DELETE', '/api/decks/' + id); limparCache(); avisar('Deck excluído.'); location.hash = '#/guias';
   };
   if (!novo) $('#mus').onclick = async (e) => {
     const b = e.target.closest('[data-mv]'); if (!b) return;
@@ -500,6 +555,6 @@ async function usuarios() {
 // ---------------- Início ----------------
 (async () => {
   try { const r = await api('GET', '/api/eu'); eu = r.user; } catch { eu = null; }
-  addEventListener('hashchange', () => { tela.onchange = null; tela.onclick = null; rotear(); });
+  addEventListener('hashchange', () => { tela.onchange = null; tela.onclick = null; fecharMenu(); rotear(); });
   rotear();
 })();

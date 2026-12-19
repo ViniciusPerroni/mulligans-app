@@ -8,8 +8,33 @@ a{color:var(--fire)}
 h2,.anton{font:400 20px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
 :focus-visible{outline:2px solid var(--fire);outline-offset:2px}
 
+/* Barra do usuário (menu sanduíche, nome, avatar e Sair) */
+body.com-barra{--hb:61px}
+#barra{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;height:61px;padding:8px 12px;background:#0b0b0d;border-bottom:1px solid var(--ln)}
+.mn{position:relative;flex:none;width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.mn .nb,.mi .nb{background:var(--red);color:#fff;border-radius:99px;font:700 11px Inter;padding:2px 6px}
+.mn .nb{position:absolute;top:-6px;right:-6px}
+.eu{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0;text-decoration:none;color:var(--ink)}
+.eu b{font:600 14px Inter;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+.avt{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;color:#fff;font-family:Anton,Impact,sans-serif;letter-spacing:.02em;border:2px solid var(--red)}
+#barra .sair{flex:none;min-height:44px}
+#menu{position:absolute;top:100%;left:8px;margin-top:6px;min-width:230px;background:var(--card);border:1px solid var(--ln);border-top:3px solid var(--red);border-radius:12px;padding:6px;box-shadow:0 14px 30px -8px #000}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font:600 15px Inter;background:none;border:0;width:100%;text-align:left;cursor:pointer}
+.mi:hover,.mi:focus-visible{background:var(--card2)}
+.mi.ativo{color:var(--fire)}
+#menu hr{border:0;border-top:1px solid var(--ln);margin:6px 0}
+
+/* Tela inicial: três botões grandes */
+.hub{display:grid;gap:12px;margin:18px 0 8px}
+.grande{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:96px;padding:16px 18px 16px 76px;position:relative;text-decoration:none;color:var(--ink);background:var(--card);border-radius:16px;border-left:6px solid var(--red);box-shadow:0 0 0 1px #2d2d33,0 8px 22px -12px var(--red)}
+.grande:active{transform:scale(.99)}
+.grande .ic{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:34px}
+.grande b{font:400 26px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.grande span:not(.ic){color:var(--mut);font-size:14px}
+@media (min-width:640px){.hub{grid-template-columns:repeat(3,1fr)}.grande{padding:76px 16px 16px;min-height:170px}.grande .ic{left:16px;top:18px;transform:none;font-size:40px}}
+
 /* Topo */
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 14px 10px;border-bottom:2px solid var(--red)}
+header{position:sticky;top:var(--hb,0px);z-index:5;background:var(--bg);padding:14px 14px 10px;border-bottom:2px solid var(--red)}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .top h1{font:400 26px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0;flex:1}
 .lg{width:44px;height:44px;object-fit:cover;object-position:top;border-radius:10px;flex:none}
@@ -109,7 +134,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{paddin
   @page{size:A4;margin:7mm}
   :root{color-scheme:light}
   html,body{background:#fff!important;color:#000}
-  header,.imp-bar,#aviso{display:none!important}
+  header,#barra,.imp-bar,#aviso{display:none!important}
   main{padding:0;max-width:none}
   #folha{width:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
