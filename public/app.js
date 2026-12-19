@@ -82,7 +82,6 @@ async function home() {
   const ds = await decks();
   const nav = eu
     ? `<a class="btn peq" href="#/partidas">Minhas partidas</a>
-       ${pode('editor') ? '<a class="btn peq sec" href="#/editar/novo">Novo deck</a>' : ''}
        ${pode('admin') ? '<a class="btn peq sec" href="#/usuarios">Usuários</a>' : ''}
        <a class="btn peq sec" href="#/conta">${esc(eu.nome)}</a>`
     : `<a class="btn peq" href="#/entrar">Entrar</a>${cadastroAberto ? '<a class="btn peq sec" href="#/cadastro">Criar conta</a>' : ''}`;
