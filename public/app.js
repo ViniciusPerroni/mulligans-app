@@ -1,0 +1,442 @@
+// Front do Mulligans: JavaScript puro, uma tela por rota (#/...). Sem build.
+// Todo texto vindo da API passa por esc() antes de ir para o HTML.
+
+const $ = (s, el = document) => el.querySelector(s);
+const tela = $('#tela');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const linhas = (s) => String(s || '').split('\n').map(l => l.trim()).filter(Boolean);
+const menos = (x) => esc(x).replace(/^-/, '−');
+
+let eu = null;          // usuário logado (ou null)
+let cadastroAberto = false;
+const cache = {};
+
+async function api(metodo, url, corpo) {
+  const r = await fetch(url, {
+    method: metodo,
+    headers: corpo === undefined ? {} : { 'content-type': 'application/json' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(json.erro || 'Erro'), { status: r.status, erros: json.erros || [json.erro || 'Algo deu errado.'] });
+  return json;
+}
+const decks = () => (cache.decks ||= api('GET', '/api/decks'));
+const deck = (id) => (cache['d:' + id] ||= api('GET', '/api/decks/' + encodeURIComponent(id)));
+const limparCache = () => { for (const k of Object.keys(cache)) delete cache[k]; };
+
+function avisar(msg) {
+  const a = $('#aviso'); a.textContent = msg; a.hidden = false;
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => (a.hidden = true), 2600);
+}
+const caixaErros = (erros) => `<div class="erros" role="alert"><b>Não foi possível salvar:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+
+// Topo com voltar, título e logo à direita. Na home, o topo some e entra o logo grande.
+function topo(titulo, voltar = '#/') {
+  $('#topo').hidden = !titulo;
+  if (!titulo) return;
+  $('#titulo').textContent = titulo;
+  $('#voltar').onclick = () => (location.hash = voltar);
+  $('#controles').innerHTML = '';
+  document.title = `${titulo} · Mulligans`;
+}
+const pode = (papel) => eu && ({ jogador: 1, editor: 2, admin: 3 }[eu.papel] >= { jogador: 1, editor: 2, admin: 3 }[papel]);
+
+// ---------------- Rotas ----------------
+const rotas = [
+  [/^$/, home],
+  [/^deck\/([^/]+)$/, verDeck],
+  [/^imprimir\/([^/]+)$/, imprimir],
+  [/^entrar$/, entrar],
+  [/^cadastro$/, cadastro],
+  [/^conta$/, conta],
+  [/^partidas$/, partidas],
+  [/^partida\/(nova|\d+)$/, editarPartida],
+  [/^editar\/([^/]+)$/, editarDeck],
+  [/^editar\/([^/]+)\/mu\/(novo|\d+)$/, editarMatchup],
+  [/^usuarios$/, usuarios],
+];
+async function rotear() {
+  const r = location.hash.replace(/^#\/?/, '');
+  for (const [re, fn] of rotas) {
+    const m = re.exec(r);
+    if (m) {
+      tela.innerHTML = '<p class="mt">Carregando…</p>';
+      try { await fn(...m.slice(1).map(decodeURIComponent)); }
+      catch (e) {
+        if (e.status === 401) { location.hash = '#/entrar'; return; }
+        tela.innerHTML = `<p class="mt">${esc(e.message || 'Não foi possível carregar.')}</p>`;
+      }
+      scrollTo(0, 0);
+      return;
+    }
+  }
+  location.hash = '#/';
+}
+
+// ---------------- Home ----------------
+async function home() {
+  topo(null);
+  document.title = 'Mulligans · Guias de Sideboard';
+  const ds = await decks();
+  const nav = eu
+    ? `<a class="btn peq" href="#/partidas">Minhas partidas</a>
+       ${pode('editor') ? '<a class="btn peq sec" href="#/editar/novo">Novo deck</a>' : ''}
+       ${pode('admin') ? '<a class="btn peq sec" href="#/usuarios">Usuários</a>' : ''}
+       <a class="btn peq sec" href="#/conta">${esc(eu.nome)}</a>`
+    : `<a class="btn peq" href="#/entrar">Entrar</a>${cadastroAberto ? '<a class="btn peq sec" href="#/cadastro">Criar conta</a>' : ''}`;
+  tela.innerHTML = `
+    <div class="hero"><img src="logo.webp" alt="Mulligans · Magic: The Gathering" width="480" height="502"><p>Guias de Sideboard</p></div>
+    <div class="nav">${nav}</div>
+    <section class="av"><h2>Como usar</h2>
+      <p class="cp"><b>Torneio competitivo:</b> baixe e imprima o PDF de side do deck, que traz só o que entra e o que sai, sem anotações extras. Não consulte este app durante o evento.</p>
+      <p><b>Este app</b> (dicas, posturas e listas) é para eventos regulares (REL Regular), jogos casuais e partidas online.</p>
+      <p class="mt">Toque em um deck, busque o oponente ou filtre pela postura. Na dúvida sobre o que é permitido, confirme com o juiz ou organizador.</p>
+    </section>
+    ${ds.map(d => `<a class="dk" href="#/deck/${esc(d.id)}" style="border-left-color:${esc(d.cor)}">
+      <b>${esc(d.nome)}</b><span>${esc(d.formato)} · ${esc(d.cores)} · ${d.n} matchups</span>
+      <span class="up">Atualizado em ${esc(d.atualizado)}</span></a>`).join('')}`;
+}
+
+// ---------------- Deck ----------------
+async function verDeck(id) {
+  const D = await deck(id);
+  topo(D.nome);
+  let stats = {};
+  if (eu) {
+    try {
+      const s = await api('GET', '/api/estatisticas?deck=' + encodeURIComponent(id));
+      for (const m of s.porMatchup) if (m.matchup_id) stats[m.matchup_id] = m;
+    } catch { stats = {}; }
+  }
+  let filtro = '';
+  $('#controles').innerHTML = `<input id="q" type="search" placeholder="Buscar matchup…" autocomplete="off" aria-label="Buscar matchup">
+    <div class="fs" id="fs"><button class="f" data-p="" aria-pressed="true">Todos</button>${Object.entries(D.posturas).map(([k, [n, c]]) =>
+      `<button class="f" data-p="${esc(k)}" style="--k:${esc(c)}" aria-pressed="false">${esc(n)}</button>`).join('')}</div>`;
+  const nGrupo = (c) => c.reduce((s, [q]) => s + q, 0);
+  const topoDeck = `
+    <p class="up">Atualizado em ${esc(D.atualizado)}</p>
+    <div class="bar">
+      <a class="btn" href="#/imprimir/${esc(D.id)}">⬇ Side em PDF (A4)</a>
+      ${pode('editor') ? `<a class="btn sec" href="#/editar/${esc(D.id)}">Editar guia</a>` : ''}
+      <span class="mt" style="flex-basis:100%;margin:0">Competitivo: imprima o PDF e não use o app durante o evento.</span>
+    </div>
+    <details class="sum"><summary>Sobre o deck</summary><p>${esc(D.resumo)}</p>
+      <h3>Como vence</h3><ul>${D.planos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>Cartas-chave</h3><div class="ch">${D.chave.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      ${D.fonte ? `<p class="mt">Fonte: ${esc(D.fonte)}</p>` : ''}</details>
+    <details class="sum"><summary>Lista do deck</summary><div class="dl">${Object.entries(D.lista).map(([g, c]) =>
+      `<div><h3>${esc(g)} (${nGrupo(c)})</h3>${c.map(([q, n]) => `<div class="cr"><b>${q}</b> ${esc(n)}</div>`).join('')}</div>`).join('')}</div>
+      ${D.lista_fonte ? `<p class="mt">${esc(D.lista_fonte)}</p>` : ''}</details>`;
+  const cor = (p) => D.posturas[p]?.[1] || '#666';
+  const nomeP = (p) => D.posturas[p]?.[0] || p;
+  const desenhar = () => {
+    const s = ($('#q')?.value || '').trim().toLowerCase();
+    const r = D.matchups.filter(m => (!filtro || m.postura === filtro) && m.nome.toLowerCase().includes(s));
+    tela.innerHTML = (s || filtro ? '' : topoDeck) + (r.map(m => {
+      const st = stats[m.id];
+      return `<details class="mu" style="--k:${esc(cor(m.postura))}"${r.length === 1 ? ' open' : ''}>
+        <summary><span class="n">${esc(m.nome)}</span>${st ? `<span class="rec" title="Seu histórico">${st.v}-${st.d}${st.e ? '-' + st.e : ''}</span>` : ''}<span class="t">${esc(nomeP(m.postura))}</span></summary>
+        <div class="b"><div class="io"><div class="in"><b>Entram</b>${m.entram.map(esc).join('<br>') || '—'}</div>
+        <div class="out"><b>Saem</b>${m.saem.map(menos).join('<br>') || '—'}</div></div>
+        <ul>${m.dicas.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`;
+    }).join('') || '<p class="mt">Nenhum matchup encontrado.</p>');
+  };
+  $('#fs').onclick = (e) => {
+    const b = e.target.closest('.f'); if (!b) return;
+    filtro = b.dataset.p;
+    for (const x of $('#fs').children) x.setAttribute('aria-pressed', String(x === b));
+    desenhar();
+  };
+  $('#q').oninput = desenhar;
+  desenhar();
+}
+
+// ---------------- Impressão (PDF A4, só entram e saem) ----------------
+async function imprimir(id) {
+  const D = await deck(id);
+  topo('Side em PDF', '#/deck/' + id);
+  const pes = (m) => Math.max(m.entram.length, m.saem.length, 1 + Math.floor(m.nome.length / 15)) + 0.6;
+  const tot = D.matchups.reduce((s, m) => s + pes(m), 0);
+  let acc = 0, corte = D.matchups.length;
+  for (let i = 0; i < D.matchups.length; i++) { acc += pes(D.matchups[i]); if (acc >= tot / 2) { corte = acc - tot / 2 < pes(D.matchups[i]) / 2 ? i + 1 : i; break; } }
+  const item = (x, sinal) => `<span>${(sinal ? menos(x) : esc(x)).replace(/ \/ /g, ' /<wbr> ')}</span>`;
+  const linha = (m) => `<tr><td class="d">${esc(m.nome)}</td><td class="i">${m.entram.map(x => item(x)).join('<br>') || '—'}</td><td class="o">${m.saem.map(x => item(x, 1)).join('<br>') || '—'}</td></tr>`;
+  const tab = (ms) => `<table><tr><th>Deck</th><th>Entram</th><th>Saem</th></tr>${ms.map(linha).join('')}</table>`;
+  tela.innerHTML = `
+    <div class="imp-bar"><button class="btn" id="pr">Imprimir / salvar PDF</button>
+      <span class="mt" style="margin:0;align-self:center">Na janela de impressão, escolha A4 e "Salvar como PDF" se quiser o arquivo.</span></div>
+    <div id="folha"><h1>${esc(D.nome)} · Guia de Sideboard</h1>
+      <div class="cols">${tab(D.matchups.slice(0, corte))}${tab(D.matchups.slice(corte))}</div></div>`;
+  // Reduz a letra até caber numa folha A4 (283 mm úteis de altura).
+  const folha = $('#folha');
+  const alturaMax = 283 * 96 / 25.4;
+  folha.style.width = '196mm';
+  for (let fs = 8.6; fs >= 5.8; fs -= 0.2) {
+    folha.style.fontSize = fs + 'pt';
+    if (folha.scrollHeight <= alturaMax) break;
+  }
+  folha.style.width = '';
+  $('#pr').onclick = () => window.print();
+}
+
+// ---------------- Login ----------------
+function formAuth(titulo, campos, botao, enviar, rodape = '') {
+  topo(titulo);
+  tela.innerHTML = `<form class="form" id="fm">${campos}<div id="er"></div>
+    <div class="acoes"><button class="btn" type="submit">${botao}</button></div></form>${rodape}`;
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const dados = Object.fromEntries(new FormData(e.target));
+    const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
+    try { await enviar(dados); }
+    catch (err) { $('#er').innerHTML = `<div class="erros" role="alert">${err.erros.map(esc).join('<br>')}</div>`; }
+    finally { b.disabled = false; }
+  };
+}
+function entrar() {
+  formAuth('Entrar', `
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="current-password" required>`,
+  'Entrar', async (d) => {
+    eu = (await api('POST', '/api/entrar', d)).user;
+    limparCache(); location.hash = '#/';
+  }, cadastroAberto ? '<p class="mt">Ainda não tem conta? <a href="#/cadastro">Criar conta com o código do time</a>.</p>' : '<p class="mt">Para ter acesso, peça a conta a um admin do time.</p>');
+}
+function cadastro() {
+  formAuth('Criar conta', `
+    <label for="nome">Nome</label><input id="nome" name="nome" autocomplete="name" required>
+    <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha (mínimo 8 caracteres)</label><input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="codigo">Código do time</label><input id="codigo" name="codigo" autocomplete="off" required>`,
+  'Criar conta', async (d) => {
+    eu = (await api('POST', '/api/cadastro', d)).user;
+    limparCache(); location.hash = '#/';
+  });
+}
+function conta() {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  formAuth('Minha conta', `
+    <p>${esc(eu.nome)} · ${esc(eu.email)} · <b>${esc(eu.papel)}</b></p>
+    <label for="atual">Senha atual</label><input id="atual" name="atual" type="password" autocomplete="current-password" required>
+    <label for="nova">Nova senha</label><input id="nova" name="nova" type="password" autocomplete="new-password" minlength="8" required>`,
+  'Trocar senha', async (d) => {
+    await api('PUT', '/api/eu/senha', d);
+    avisar('Senha alterada.'); $('#fm').reset();
+  }, '<button class="btn sec" id="sair" style="margin-top:4px">Sair</button>');
+  $('#sair').onclick = async () => { await api('POST', '/api/sair', {}); eu = null; limparCache(); location.hash = '#/'; };
+}
+
+// ---------------- Partidas ----------------
+const TIPOS = { regular: 'Regular', competitivo: 'Competitivo', casual: 'Casual', online: 'Online' };
+const COR_RES = { V: 'var(--ok)', D: 'var(--red)', E: '#888' };
+const pct = (s) => (s.n ? Math.round(100 * s.v / s.n) : 0) + '%';
+
+async function partidas() {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  topo('Minhas partidas');
+  const [ps, st] = await Promise.all([api('GET', '/api/partidas'), api('GET', '/api/estatisticas')]);
+  const g = st.geral;
+  tela.innerHTML = `
+    <div class="bar"><a class="btn" href="#/partida/nova">+ Registrar partida</a></div>
+    <div class="st"><div><b>${g.n || 0}</b><span>partidas</span></div><div><b>${g.v || 0}</b><span>vitórias</span></div>
+      <div><b>${g.d || 0}</b><span>derrotas</span></div><div><b>${pct(g)}</b><span>de vitórias</span></div></div>
+    ${st.porDeck.length ? `<details class="sum" open><summary>Por deck</summary><table class="tb">
+      <tr><th>Deck</th><th>V-D-E</th><th>%</th></tr>${st.porDeck.map(d => `<tr><td>${esc(d.nome || 'Sem deck')}</td><td>${d.v}-${d.d}-${d.e}</td><td>${pct(d)}</td></tr>`).join('')}</table>
+      <p class="mt">O histórico contra cada oponente aparece no cartão do matchup, dentro do guia do deck.</p></details>` : ''}
+    ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
+      <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
+      <span><b>${esc(p.deck_nome || 'Sem deck')} × ${esc(p.oponente)}</b>
+      <small>${esc(p.data.split('-').reverse().join('/'))} · ${esc(TIPOS[p.tipo])}${p.evento ? ' · ' + esc(p.evento) : ''} · ${p.games.map(x => x.res).join(' ')}</small></span></a>`).join('')
+      || '<p class="mt">Nenhuma partida registrada ainda.</p>'}`;
+}
+
+async function editarPartida(pid) {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  const nova = pid === 'nova';
+  topo(nova ? 'Nova partida' : 'Editar partida', '#/partidas');
+  const ds = await decks();
+  let p = { data: hojeISO(), tipo: 'regular', evento: '', deck_id: localStorage.getItem('ultimoDeck') || ds[0]?.id || '', matchup_id: null, oponente: '', games: [{ inicio: 'play', res: null }, { inicio: 'draw', res: null }, { inicio: 'play', res: null }], notas: '' };
+  if (!nova) {
+    const achada = (await api('GET', '/api/partidas')).find(x => x.id === Number(pid));
+    if (!achada) throw new Error('Partida não encontrada.');
+    p = { ...achada, games: [...achada.games, ...Array(3).fill(null).map(() => ({ inicio: 'play', res: null }))].slice(0, 3) };
+  }
+  tela.innerHTML = `<form class="form" id="fm">
+    <div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(p.data)}" required></div>
+      <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">
+    <label for="deck_id">Meu deck</label><select id="deck_id" name="deck_id"><option value="">Outro deck</option>${ds.map(d => `<option value="${esc(d.id)}"${p.deck_id === d.id ? ' selected' : ''}>${esc(d.nome)}</option>`).join('')}</select>
+    <label for="mu">Deck do oponente</label><select id="mu"></select>
+    <input id="oponente" name="oponente" placeholder="Nome do deck do oponente" style="margin-top:6px" value="${esc(p.matchup_id ? '' : p.oponente)}">
+    <label>Games</label>
+    ${p.games.map((g, i) => `<div class="gm" data-i="${i}"><b>G${i + 1}</b>
+      <div class="seg" data-k="inicio"><button type="button" data-v="play" aria-pressed="${g.inicio === 'play'}">Play</button><button type="button" data-v="draw" aria-pressed="${g.inicio === 'draw'}">Draw</button></div>
+      <div class="seg" data-k="res">${['V', 'D', 'E'].map(r => `<button type="button" data-v="${r}" aria-pressed="${g.res === r}">${r}</button>`).join('')}</div></div>`).join('')}
+    <p class="mt">V = vitória, D = derrota, E = empate. Deixe o G3 em branco se não houve.</p>
+    <label for="notas">Notas (opcional)</label><textarea id="notas" name="notas">${esc(p.notas)}</textarea>
+    <div id="er"></div>
+    <div class="acoes"><button class="btn" type="submit">Salvar</button>${nova ? '' : '<button class="btn sec" type="button" id="del">Excluir</button>'}</div></form>`;
+  const games = p.games.map(g => ({ ...g }));
+  tela.querySelectorAll('.gm').forEach(el => el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const seg = b.parentElement, k = seg.dataset.k, i = Number(el.dataset.i);
+    const ativo = b.getAttribute('aria-pressed') === 'true' && k === 'res';
+    games[i][k] = ativo ? null : b.dataset.v;
+    for (const x of seg.children) x.setAttribute('aria-pressed', String(!ativo && x === b));
+  }));
+  const preencherMu = async () => {
+    const id = $('#deck_id').value;
+    const mus = id ? (await deck(id)).matchups : [];
+    $('#mu').innerHTML = `<option value="">Outro (digite abaixo)</option>` + mus.map(m => `<option value="${m.id}"${m.id === p.matchup_id ? ' selected' : ''}>${esc(m.nome)}</option>`).join('');
+    $('#oponente').hidden = Boolean($('#mu').value);
+  };
+  $('#deck_id').onchange = () => { p.matchup_id = null; preencherMu(); };
+  $('#mu').onchange = () => { $('#oponente').hidden = Boolean($('#mu').value); };
+  await preencherMu();
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const corpo = { ...f, matchup_id: $('#mu').value || null, oponente: $('#mu').value ? '' : f.oponente, games: games.filter(g => g.res) };
+    try {
+      await api(nova ? 'POST' : 'PUT', nova ? '/api/partidas' : '/api/partidas/' + pid, corpo);
+      if (f.deck_id) localStorage.setItem('ultimoDeck', f.deck_id);
+      avisar('Partida salva.'); location.hash = '#/partidas';
+    } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+  if (!nova) $('#del').onclick = async () => {
+    if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar exclusão'; return; }
+    await api('DELETE', '/api/partidas/' + pid); avisar('Partida excluída.'); location.hash = '#/partidas';
+  };
+}
+
+// ---------------- Editor de guias ----------------
+const listaTexto = (lista) => Object.entries(lista || {}).map(([g, cs]) => `# ${g}\n` + cs.map(([q, n]) => `${q} ${n}`).join('\n')).join('\n\n');
+function textoLista(t) {
+  const lista = {}; let g = 'Main';
+  for (const l of linhas(t)) {
+    if (l.startsWith('#')) { g = l.replace(/^#+/, '').trim() || 'Main'; lista[g] ||= []; continue; }
+    const m = /^(\d+)x?\s+(.+)$/.exec(l);
+    (lista[g] ||= []).push(m ? [Number(m[1]), m[2].trim()] : [0, l]);
+  }
+  for (const k of Object.keys(lista)) if (!lista[k].length) delete lista[k];
+  return lista;
+}
+
+async function editarDeck(id) {
+  if (!pode('editor')) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  const novo = id === 'novo';
+  const D = novo
+    ? { nome: '', formato: 'Pauper', cores: '', cor: '#e3262b', resumo: '', planos: [], chave: [], posturas: { A: ['Agressor', '#e4002b'], K: ['Controle', '#1f6fd1'] }, lista: { Criaturas: [], Mágicas: [], Terrenos: [], Sideboard: [] }, lista_fonte: '', fonte: '', matchups: [] }
+    : await deck(id);
+  topo(novo ? 'Novo deck' : 'Editar ' + D.nome, novo ? '#/' : '#/deck/' + id);
+  const linhaPostura = (k = '', n = '', c = '#888888') => `<div class="pst"><input value="${esc(k)}" maxlength="1" aria-label="Letra" placeholder="A"><input value="${esc(n)}" aria-label="Nome da postura" placeholder="Nome"><input type="color" value="${esc(c)}" aria-label="Cor"><button type="button" class="btn sec peq" aria-label="Remover">×</button></div>`;
+  tela.innerHTML = `<form class="form" id="fm">
+    <div class="lin"><div><label for="nome">Nome do deck</label><input id="nome" value="${esc(D.nome)}" required></div>
+      <div><label for="cor">Cor do cartão</label><input id="cor" type="color" value="${esc(D.cor)}" style="height:46px"></div></div>
+    <div class="lin"><div><label for="formato">Formato</label><input id="formato" value="${esc(D.formato)}"></div>
+      <div><label for="cores">Cores</label><input id="cores" value="${esc(D.cores)}" placeholder="Ex.: Golgari"></div></div>
+    <label for="resumo">Sobre o deck</label><textarea id="resumo">${esc(D.resumo)}</textarea>
+    <label for="planos">Como vence (uma por linha)</label><textarea id="planos">${esc(D.planos.join('\n'))}</textarea>
+    <label for="chave">Cartas-chave (uma por linha)</label><textarea id="chave">${esc(D.chave.join('\n'))}</textarea>
+    <label for="lista">Lista do deck — grupos com "# Nome" e cartas como "4 Nome". O grupo do side precisa se chamar "# Sideboard".</label>
+    <textarea id="lista" style="min-height:260px;font-family:ui-monospace,monospace;font-size:14px">${esc(listaTexto(D.lista))}</textarea>
+    <label for="lista_fonte">Origem da lista (opcional)</label><input id="lista_fonte" value="${esc(D.lista_fonte)}">
+    <label for="fonte">Fonte do guia (opcional)</label><input id="fonte" value="${esc(D.fonte)}">
+    <label>Posturas (letra, nome e cor)</label><div id="pst">${Object.entries(D.posturas).map(([k, [n, c]]) => linhaPostura(k, n, c)).join('')}</div>
+    <button type="button" class="btn sec peq" id="addp">+ Postura</button>
+    <div id="er"></div>
+    <div class="acoes"><button class="btn" type="submit">Salvar deck</button>${!novo && pode('admin') ? '<button type="button" class="btn sec" id="del">Excluir deck</button>' : ''}</div>
+  </form>
+  ${novo ? '' : `<h2>Matchups</h2><div class="bar"><a class="btn" href="#/editar/${esc(id)}/mu/novo">+ Novo matchup</a></div>
+    <div id="mus">${D.matchups.map((m, i) => `<div class="mul" style="--k:${esc(D.posturas[m.postura]?.[1] || '#666')}" data-id="${m.id}">
+      <span>${esc(m.nome)}</span>
+      <button type="button" class="btn sec peq" data-mv="-1" aria-label="Subir"${i ? '' : ' disabled'}>↑</button>
+      <button type="button" class="btn sec peq" data-mv="1" aria-label="Descer"${i < D.matchups.length - 1 ? '' : ' disabled'}>↓</button>
+      <a class="btn peq" href="#/editar/${esc(id)}/mu/${m.id}">Editar</a></div>`).join('')}</div>`}`;
+  $('#addp').onclick = () => $('#pst').insertAdjacentHTML('beforeend', linhaPostura());
+  $('#pst').onclick = (e) => { if (e.target.closest('button')) e.target.closest('.pst').remove(); };
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const posturas = {};
+    for (const r of tela.querySelectorAll('.pst')) {
+      const [k, n, c] = r.querySelectorAll('input');
+      if (k.value.trim()) posturas[k.value.trim().toUpperCase()] = [n.value.trim(), c.value];
+    }
+    const corpo = { nome: $('#nome').value, cor: $('#cor').value, formato: $('#formato').value, cores: $('#cores').value, resumo: $('#resumo').value,
+      planos: linhas($('#planos').value), chave: linhas($('#chave').value), lista: textoLista($('#lista').value),
+      lista_fonte: $('#lista_fonte').value, fonte: $('#fonte').value, posturas };
+    try {
+      const r = await api(novo ? 'POST' : 'PUT', novo ? '/api/decks' : '/api/decks/' + id, corpo);
+      limparCache(); avisar('Deck salvo.'); location.hash = '#/editar/' + r.id;
+      if (!novo) rotear();
+    } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+  if ($('#del')) $('#del').onclick = async () => {
+    if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar: apagar deck e matchups'; return; }
+    await api('DELETE', '/api/decks/' + id); limparCache(); avisar('Deck excluído.'); location.hash = '#/';
+  };
+  if (!novo) $('#mus').onclick = async (e) => {
+    const b = e.target.closest('[data-mv]'); if (!b) return;
+    const ids = D.matchups.map(m => m.id);
+    const i = ids.indexOf(Number(b.closest('.mul').dataset.id)), j = i + Number(b.dataset.mv);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    await api('PUT', `/api/decks/${encodeURIComponent(id)}/ordem`, { ids });
+    limparCache(); rotear();
+  };
+}
+
+async function editarMatchup(id, mid) {
+  if (!pode('editor')) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  const D = await deck(id);
+  const novo = mid === 'novo';
+  const m = novo ? { nome: '', postura: Object.keys(D.posturas)[0], entram: [], saem: [], dicas: [] } : D.matchups.find(x => x.id === Number(mid));
+  if (!m) throw new Error('Matchup não encontrado.');
+  topo(novo ? 'Novo matchup' : m.nome, '#/editar/' + id);
+  const side = (D.lista.Sideboard || []).map(([q, n]) => `${q} ${n}`).join(' · ');
+  tela.innerHTML = `<form class="form" id="fm">
+    <label for="nome">Deck do oponente</label><input id="nome" value="${esc(m.nome)}" required>
+    <label for="postura">Postura</label><select id="postura">${Object.entries(D.posturas).map(([k, [n]]) => `<option value="${esc(k)}"${m.postura === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <div class="lin"><div><label for="entram">Entram (uma por linha, ex.: +2 Annul)</label><textarea id="entram">${esc(m.entram.join('\n'))}</textarea></div>
+      <div><label for="saem">Saem (uma por linha, ex.: -2 Dispel)</label><textarea id="saem">${esc(m.saem.join('\n'))}</textarea></div></div>
+    <p class="mt">Sideboard: ${esc(side) || '—'}. Para alternativas, use " / " (ex.: +3 Blue Elemental Blast / Hydroblast).</p>
+    <label for="dicas">Dicas (uma por linha)</label><textarea id="dicas" style="min-height:140px">${esc(m.dicas.join('\n'))}</textarea>
+    <div id="er"></div>
+    <div class="acoes"><button class="btn" type="submit">Salvar matchup</button>${novo ? '' : '<button type="button" class="btn sec" id="del">Excluir</button>'}</div></form>`;
+  const sinal = (s, c) => linhas(s).map(l => /^[+-]/.test(l) ? l : c + l);
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const corpo = { nome: $('#nome').value, postura: $('#postura').value, entram: sinal($('#entram').value, '+'), saem: sinal($('#saem').value, '-'), dicas: linhas($('#dicas').value) };
+    try {
+      await api(novo ? 'POST' : 'PUT', `/api/decks/${encodeURIComponent(id)}/matchups${novo ? '' : '/' + mid}`, corpo);
+      limparCache(); avisar('Matchup salvo.'); location.hash = '#/editar/' + id;
+    } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+  if (!novo) $('#del').onclick = async () => {
+    if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar exclusão'; return; }
+    await api('DELETE', `/api/decks/${encodeURIComponent(id)}/matchups/${mid}`); limparCache(); avisar('Matchup excluído.'); location.hash = '#/editar/' + id;
+  };
+}
+
+// ---------------- Usuários (admin) ----------------
+async function usuarios() {
+  if (!pode('admin')) { location.hash = '#/'; return; }
+  topo('Usuários');
+  const us = await api('GET', '/api/usuarios');
+  tela.innerHTML = `<p class="mt" style="margin-bottom:10px">Editor pode criar e editar guias; admin também gerencia usuários e exclui decks.</p>
+    <table class="tb"><tr><th>Nome</th><th>Papel</th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
+    <td><select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select></td></tr>`).join('')}</table>`;
+  tela.onchange = async (e) => {
+    const s = e.target.closest('select[data-id]'); if (!s) return;
+    try { await api('PUT', '/api/usuarios/' + s.dataset.id, { papel: s.value }); avisar('Papel atualizado.'); }
+    catch (err) { avisar(err.erros[0]); rotear(); }
+  };
+}
+
+// ---------------- Início ----------------
+(async () => {
+  try { const r = await api('GET', '/api/eu'); eu = r.user; cadastroAberto = r.cadastroAberto; } catch { eu = null; }
+  addEventListener('hashchange', () => { tela.onchange = null; rotear(); });
+  rotear();
+})();
