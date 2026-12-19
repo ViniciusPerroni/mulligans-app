@@ -1,7 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarApp } from '../src/app.js';
-import { garantirAdmin, hashSenha } from '../src/auth.js';
+import { COOKIE, criarSessao, garantirAdmin, hashSenha } from '../src/auth.js';
 import { abrirBanco, importarSeed } from '../src/db.js';
 
 let base, servidor, db;
@@ -36,12 +36,14 @@ test('seed importou os quatro guias', async () => {
   const c = cliente();
   assert.equal((await c('GET', '/api/decks')).status, 401);
   assert.equal((await c('GET', '/api/decks/grixis-affinity')).status, 401);
-  await c('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
-  const r = await c('GET', '/api/decks');
+  // Sessão criada direto no banco, para não gastar o limite de tentativas de login.
+  const adminId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const headers = { cookie: `${COOKIE}=${criarSessao(db, adminId)}` };
+  const r = await fetch(base + '/api/decks', { headers });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json.map(d => d.id), ['spy-walls', 'mono-red-madness', 'grixis-affinity', 'dimir-faeries']);
-  const g = await c('GET', '/api/decks/grixis-affinity');
-  assert.equal(g.json.matchups.length, 43);
+  assert.deepEqual((await r.json()).map(d => d.id), ['spy-walls', 'mono-red-madness', 'grixis-affinity', 'dimir-faeries']);
+  const g = await fetch(base + '/api/decks/grixis-affinity', { headers });
+  assert.equal((await g.json()).matchups.length, 43);
 });
 
 test('cadastro exige o código do time', async () => {
