@@ -215,16 +215,66 @@ function cadastro() {
     tela.innerHTML = '<p class="mt">Pedido enviado! Assim que um admin aprovar, você já pode entrar com seu e-mail e senha.</p><div class="acoes"><a class="btn" href="#/entrar">Ir para o login</a></div>';
   }, '<p class="mt">Já tem conta? <a href="#/entrar">Entrar</a>.</p>');
 }
-function conta() {
+// Reduz a foto no navegador (quadrado de 256 px, JPEG) para ela ficar leve no banco.
+function reduzirFoto(arquivo) {
+  return new Promise((ok, erro) => {
+    const img = new Image(), url = URL.createObjectURL(arquivo);
+    img.onload = () => {
+      const t = 256, lado = Math.min(img.width, img.height), c = document.createElement('canvas');
+      c.width = c.height = t;
+      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); erro(Object.assign(new Error('Imagem inválida'), { erros: ['Não consegui ler essa imagem.'] })); };
+    img.src = url;
+  });
+}
+const CAMPOS_PERFIL = [['nick_mtgo', 'Nick Magic Online'], ['nick_arena', 'Nick Magic Arena'], ['nick_endstep', 'Nick End Step'], ['nick_melee', 'Nick Melee']];
+
+async function conta() {
   if (!eu) { location.hash = '#/entrar'; return; }
-  formAuth('Minha conta', `
+  topo('Meu perfil');
+  const p = await api('GET', '/api/perfil');
+  let foto = p.foto;       // '' = sem foto
+  let fotoMudou = false;
+  tela.innerHTML = `<form class="form" id="fp">
     <p>${esc(eu.nome)} · ${esc(eu.email)} · <b>${esc(eu.papel)}</b></p>
-    <label for="atual">Senha atual</label><input id="atual" name="atual" type="password" autocomplete="current-password" required>
-    <label for="nova">Nova senha</label><input id="nova" name="nova" type="password" autocomplete="new-password" minlength="8" required>`,
-  'Trocar senha', async (d) => {
-    await api('PUT', '/api/eu/senha', d);
-    avisar('Senha alterada.'); $('#fm').reset();
-  }, '<button class="btn sec" id="sair" style="margin-top:4px">Sair</button>');
+    <label>Foto</label>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <img id="foto" alt="Foto de perfil" width="96" height="96" style="border-radius:50%;object-fit:cover;background:var(--card2)" hidden>
+      <div><input id="arq" type="file" accept="image/*" hidden>
+        <button class="btn peq sec" type="button" id="esc">Escolher foto</button>
+        <button class="btn peq sec" type="button" id="rm" hidden>Remover</button></div>
+    </div>
+    ${CAMPOS_PERFIL.map(([k, r]) => `<label for="${k}">${r}</label><input id="${k}" name="${k}" maxlength="60" autocomplete="off" value="${esc(p[k])}">`).join('')}
+    <label for="equipe">Equipe que joga</label><input id="equipe" name="equipe" maxlength="60" autocomplete="off" value="${esc(p.equipe)}">
+    <div id="er"></div>
+    <div class="acoes"><button class="btn" type="submit">Salvar perfil</button></div></form>
+    <form class="form" id="fs"><label for="atual">Senha atual</label><input id="atual" name="atual" type="password" autocomplete="current-password" required>
+    <label for="nova">Nova senha</label><input id="nova" name="nova" type="password" autocomplete="new-password" minlength="8" required>
+    <div id="er2"></div><div class="acoes"><button class="btn" type="submit">Trocar senha</button></div></form>
+    <button class="btn sec" id="sair" style="margin-top:4px">Sair</button>`;
+  const mostrar = () => { $('#foto').hidden = !foto; if (foto) $('#foto').src = foto; $('#rm').hidden = !foto; };
+  mostrar();
+  $('#esc').onclick = () => $('#arq').click();
+  $('#rm').onclick = () => { foto = ''; fotoMudou = true; mostrar(); };
+  $('#arq').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { foto = await reduzirFoto(f); fotoMudou = true; mostrar(); }
+    catch (err) { $('#er').innerHTML = `<div class="erros" role="alert">${err.erros.map(esc).join('<br>')}</div>`; }
+  };
+  const enviar = (form, caixa, fn) => (form.onsubmit = async (e) => {
+    e.preventDefault();
+    const b = form.querySelector('button[type=submit]'); b.disabled = true;
+    try { await fn(Object.fromEntries(new FormData(form))); $(caixa).innerHTML = ''; }
+    catch (err) { $(caixa).innerHTML = `<div class="erros" role="alert">${err.erros.map(esc).join('<br>')}</div>`; }
+    finally { b.disabled = false; }
+  });
+  enviar($('#fp'), '#er', async (d) => {
+    if (fotoMudou) d.foto = foto;
+    await api('PUT', '/api/perfil', d); fotoMudou = false; avisar('Perfil salvo.');
+  });
+  enviar($('#fs'), '#er2', async (d) => { await api('PUT', '/api/eu/senha', d); avisar('Senha alterada.'); $('#fs').reset(); });
   $('#sair').onclick = async () => { await api('POST', '/api/sair', {}); eu = null; limparCache(); location.hash = '#/'; };
 }
 

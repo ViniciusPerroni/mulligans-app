@@ -165,3 +165,28 @@ test('admin muda papel; jogador não vê usuários', async () => {
   assert.equal((await a('PUT', `/api/usuarios/${jog.id}`, { papel: 'editor' })).status, 200);
   assert.equal((await j('GET', '/api/eu')).json.user.papel, 'editor');
 });
+
+test('perfil: campos opcionais, foto validada e cada um só mexe no próprio', async () => {
+  const c = cliente();
+  assert.equal((await c('GET', '/api/perfil')).status, 401);
+  await c('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  const vazio = (await c('GET', '/api/perfil')).json;
+  assert.equal(vazio.nick_mtgo, '');
+  assert.equal(vazio.foto, '');
+  const foto = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  const ok = await c('PUT', '/api/perfil', { nick_mtgo: ' Fulano ', equipe: 'Mulligans', foto });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.nick_mtgo, 'Fulano');
+  assert.equal(ok.json.foto, foto);
+  // Sem mandar foto, ela é mantida; mandando vazio, é removida.
+  assert.equal((await c('PUT', '/api/perfil', { nick_arena: 'arena1' })).json.foto, foto);
+  assert.equal((await c('PUT', '/api/perfil', { foto: '' })).json.foto, '');
+  // Foto que não é imagem e campos grandes demais são recusados.
+  assert.equal((await c('PUT', '/api/perfil', { foto: 'data:text/html;base64,PGI+' })).status, 400);
+  assert.equal((await c('PUT', '/api/perfil', { foto: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await c('PUT', '/api/perfil', { nick_melee: 'x'.repeat(61) })).status, 400);
+  // O perfil do admin não foi tocado.
+  const a = cliente();
+  await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  assert.equal((await a('GET', '/api/perfil')).json.nick_arena, '');
+});

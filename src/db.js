@@ -65,6 +65,13 @@ const MIGRACOES = [
   // Cadastro aberto com aprovação do admin: quem se cadastra fica com aprovado=0 até o admin liberar.
   // Usuários que já existiam ficam aprovados (DEFAULT 1).
   `ALTER TABLE users ADD COLUMN aprovado INTEGER NOT NULL DEFAULT 1;`,
+  // Perfil do jogador (tudo opcional). A foto é guardada como data URL já reduzida pelo navegador.
+  `ALTER TABLE users ADD COLUMN nick_mtgo TEXT NOT NULL DEFAULT '';
+   ALTER TABLE users ADD COLUMN nick_arena TEXT NOT NULL DEFAULT '';
+   ALTER TABLE users ADD COLUMN nick_endstep TEXT NOT NULL DEFAULT '';
+   ALTER TABLE users ADD COLUMN nick_melee TEXT NOT NULL DEFAULT '';
+   ALTER TABLE users ADD COLUMN equipe TEXT NOT NULL DEFAULT '';
+   ALTER TABLE users ADD COLUMN foto TEXT NOT NULL DEFAULT '';`,
 ];
 
 export function abrirBanco(arquivo) {

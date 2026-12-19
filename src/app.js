@@ -76,6 +76,28 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
     res.json({ ok: true });
   });
 
+  // ---------- Perfil (cada pessoa vê e edita só o próprio; todos os campos são opcionais) ----------
+  const CAMPOS_PERFIL = ['nick_mtgo', 'nick_arena', 'nick_endstep', 'nick_melee', 'equipe'];
+  const FOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+  const lerPerfil = (id) => db.prepare(`SELECT ${CAMPOS_PERFIL.join(',')},foto FROM users WHERE id=?`).get(id);
+  app.get('/api/perfil', exigir(), (req, res) => res.json(lerPerfil(req.user.id)));
+  app.put('/api/perfil', exigir(), (req, res) => {
+    const corpo = req.body || {};
+    const novo = {};
+    for (const c of CAMPOS_PERFIL) {
+      const v = String(corpo[c] ?? '').trim();
+      if (v.length > 60) return res.status(400).json({ erro: 'Cada campo aceita no máximo 60 caracteres.' });
+      novo[c] = v;
+    }
+    if (corpo.foto === undefined) novo.foto = lerPerfil(req.user.id).foto; // não mexe na foto
+    else if (!corpo.foto) novo.foto = '';
+    else if (typeof corpo.foto !== 'string' || corpo.foto.length > 300_000 || !FOTO_OK.test(corpo.foto)) {
+      return res.status(400).json({ erro: 'Foto inválida. Envie uma imagem JPG, PNG ou WebP pequena.' });
+    } else novo.foto = corpo.foto;
+    db.prepare(`UPDATE users SET ${[...CAMPOS_PERFIL, 'foto'].map(c => c + '=@' + c).join(',')} WHERE id=@id`).run({ ...novo, id: req.user.id });
+    res.json(lerPerfil(req.user.id));
+  });
+
   // ---------- Usuários (admin) ----------
   app.get('/api/usuarios', exigir('admin'), (_req, res) => {
     res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
