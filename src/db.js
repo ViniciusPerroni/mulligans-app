@@ -86,6 +86,8 @@ const MIGRACOES = [
    ALTER TABLE partidas ADD COLUMN evento_id INTEGER REFERENCES eventos(id) ON DELETE CASCADE;
    ALTER TABLE partidas ADD COLUMN rodada INTEGER;
    CREATE UNIQUE INDEX partidas_rodada ON partidas(evento_id, rodada) WHERE evento_id IS NOT NULL;`,
+  // Meu deck em texto livre, para decks que não têm guia de side (quando deck_id é vazio).
+  `ALTER TABLE partidas ADD COLUMN meu_deck TEXT NOT NULL DEFAULT '';`,
 ];
 
 export function abrirBanco(arquivo) {

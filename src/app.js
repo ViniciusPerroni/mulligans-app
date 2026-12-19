@@ -263,7 +263,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   // ---------- Partidas (cada jogador vê só as suas) ----------
   const partidaJson = (p) => ({ ...p, games: J(p.games, []) });
   app.get('/api/partidas', exigir(), (req, res) => {
-    const rows = db.prepare(`SELECT p.*, d.nome deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+    const rows = db.prepare(`SELECT p.*, COALESCE(d.nome, NULLIF(p.meu_deck,'')) deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
       WHERE p.user_id=? ORDER BY p.data DESC, p.id DESC LIMIT 500`).all(req.user.id);
     res.json(rows.map(partidaJson));
   });
@@ -286,6 +286,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) erros.push('Informe a data.');
     const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
     const deck_id = b.deck_id ? String(b.deck_id) : null;
+    const meu_deck = deck_id ? '' : String(b.meu_deck || '').trim().slice(0, 60);
     if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
     let matchup_id = b.matchup_id ? Number(b.matchup_id) : null;
     let oponente = String(b.oponente || '').trim();
@@ -295,15 +296,15 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
       else if (!oponente) oponente = mu.nome;
     }
     if (!oponente) erros.push('Informe o deck do oponente.');
-    return { erros, p: { data, evento, evento_id, rodada, tipo, deck_id, matchup_id, oponente, games: JSON.stringify(games), resultado: resultadoPartida(games), notas: String(b.notas || '').trim() } };
+    return { erros, p: { data, evento, evento_id, rodada, tipo, deck_id, meu_deck, matchup_id, oponente, games: JSON.stringify(games), resultado: resultadoPartida(games), notas: String(b.notas || '').trim() } };
   }
 
   app.post('/api/partidas', exigir(), (req, res) => {
     const { erros, p } = lerPartida(req.body || {}, req.user.id);
     if (erros.length) return res.status(400).json({ erros });
     try {
-      const r = db.prepare(`INSERT INTO partidas (user_id,data,evento,evento_id,rodada,tipo,deck_id,matchup_id,oponente,games,resultado,notas)
-        VALUES (@user_id,@data,@evento,@evento_id,@rodada,@tipo,@deck_id,@matchup_id,@oponente,@games,@resultado,@notas)`).run({ ...p, user_id: req.user.id });
+      const r = db.prepare(`INSERT INTO partidas (user_id,data,evento,evento_id,rodada,tipo,deck_id,meu_deck,matchup_id,oponente,games,resultado,notas)
+        VALUES (@user_id,@data,@evento,@evento_id,@rodada,@tipo,@deck_id,@meu_deck,@matchup_id,@oponente,@games,@resultado,@notas)`).run({ ...p, user_id: req.user.id });
       res.status(201).json({ id: Number(r.lastInsertRowid) });
     } catch { res.status(409).json({ erros: ['Essa rodada já tem uma partida registrada.'] }); }
   });
@@ -311,7 +312,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     const { erros, p } = lerPartida(req.body || {}, req.user.id);
     if (erros.length) return res.status(400).json({ erros });
     try {
-      const r = db.prepare(`UPDATE partidas SET data=@data,evento=@evento,evento_id=@evento_id,rodada=@rodada,tipo=@tipo,deck_id=@deck_id,matchup_id=@matchup_id,oponente=@oponente,
+      const r = db.prepare(`UPDATE partidas SET data=@data,evento=@evento,evento_id=@evento_id,rodada=@rodada,tipo=@tipo,deck_id=@deck_id,meu_deck=@meu_deck,matchup_id=@matchup_id,oponente=@oponente,
         games=@games,resultado=@resultado,notas=@notas WHERE id=@id AND user_id=@user_id`).run({ ...p, id: req.params.pid, user_id: req.user.id });
       if (!r.changes) return res.status(404).json({ erros: ['Partida não encontrada.'] });
       res.json({ ok: true });
@@ -321,6 +322,14 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     const r = db.prepare('DELETE FROM partidas WHERE id=? AND user_id=?').run(req.params.pid, req.user.id);
     if (!r.changes) return res.status(404).json({ erro: 'Partida não encontrada.' });
     res.json({ ok: true });
+  });
+
+  // Sugestões de nomes de deck para o registro: decks com guia, oponentes de todos os guias e o que o próprio jogador já digitou.
+  app.get('/api/nomes-decks', exigir(), (req, res) => {
+    const nomes = db.prepare(`SELECT nome n FROM decks UNION SELECT nome FROM matchups
+      UNION SELECT oponente FROM partidas WHERE user_id=@u UNION SELECT meu_deck FROM partidas WHERE user_id=@u`).all({ u: req.user.id })
+      .map(r => r.n).filter(Boolean);
+    res.json([...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'en')));
   });
 
   // ---------- Eventos (cada jogador vê só os seus) ----------
@@ -350,7 +359,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     const ev = db.prepare(`SELECT ev.*, ${SOMA_EV} FROM eventos ev LEFT JOIN partidas p ON p.evento_id=ev.id
       WHERE ev.id=? AND ev.user_id=? GROUP BY ev.id`).get(req.params.id, req.user.id);
     if (!ev) return res.status(404).json({ erro: 'Evento não encontrado.' });
-    const partidas = db.prepare(`SELECT p.*, d.nome deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+    const partidas = db.prepare(`SELECT p.*, COALESCE(d.nome, NULLIF(p.meu_deck,'')) deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
       WHERE p.evento_id=? ORDER BY p.rodada`).all(ev.id).map(partidaJson);
     res.json({ ...ev, partidas });
   });
@@ -375,8 +384,8 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   app.get('/api/estatisticas', exigir(), (req, res) => {
     const soma = `SUM(resultado='V') v, SUM(resultado='D') d, SUM(resultado='E') e, COUNT(*) n`;
     const geral = db.prepare(`SELECT ${soma} FROM partidas WHERE user_id=?`).get(req.user.id);
-    const porDeck = db.prepare(`SELECT p.deck_id, d.nome, ${soma} FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
-      WHERE p.user_id=? GROUP BY p.deck_id ORDER BY n DESC`).all(req.user.id);
+    const porDeck = db.prepare(`SELECT p.deck_id, COALESCE(d.nome, NULLIF(p.meu_deck,'')) nome, ${soma} FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+      WHERE p.user_id=? GROUP BY COALESCE(p.deck_id, 'x:' || lower(p.meu_deck)) ORDER BY n DESC`).all(req.user.id);
     let porMatchup = [];
     if (req.query.deck) {
       porMatchup = db.prepare(`SELECT matchup_id, oponente, ${soma} FROM partidas WHERE user_id=? AND deck_id=?

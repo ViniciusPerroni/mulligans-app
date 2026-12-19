@@ -246,3 +246,23 @@ test('eventos: nome e rodadas, uma partida por rodada, cada jogador só vê os s
   assert.equal((await j('DELETE', `/api/eventos/${id}`)).status, 200);
   assert.equal((await j('GET', '/api/partidas')).json.some(p => p.evento_id === id), false); // as partidas dele também foram
 });
+
+test('partida com deck sem guia: nome livre, estatística por deck e sugestões', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  const games = [{ inicio: 'play', res: 'V' }, { inicio: 'draw', res: 'V' }];
+  const r = await j('POST', '/api/partidas', { data: '2026-12-19', meu_deck: ' Mono Blue Terror ', oponente: 'Burn', games });
+  assert.equal(r.status, 201);
+  const lista = (await j('GET', '/api/partidas')).json;
+  const p = lista.find(x => x.id === r.json.id);
+  assert.equal(p.deck_id, null);
+  assert.equal(p.deck_nome, 'Mono Blue Terror');
+  const st = (await j('GET', '/api/estatisticas')).json;
+  assert.equal(st.porDeck.find(d => d.nome === 'Mono Blue Terror').v, 1);
+  // Com deck de guia, o texto livre é ignorado.
+  const g = await j('POST', '/api/partidas', { data: '2026-12-19', deck_id: 'spy-walls', meu_deck: 'ignorado', oponente: 'Burn', games });
+  assert.equal((await j('GET', '/api/partidas')).json.find(x => x.id === g.json.id).meu_deck, '');
+  const nomes = (await j('GET', '/api/nomes-decks')).json;
+  assert.ok(nomes.includes('Mono Blue Terror') && nomes.includes('Spy Walls') && nomes.includes('Elves'));
+  assert.equal((await cliente()('GET', '/api/nomes-decks')).status, 401);
+});
