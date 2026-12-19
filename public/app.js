@@ -105,7 +105,7 @@ function renderBarra() {
     <button class="btn peq sec sair" id="sair-barra">Sair</button>
     <nav id="menu" hidden aria-label="Menu">
       ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/conta', 'Editar perfil')}
-      ${pode('admin') ? item('#/usuarios', 'Usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
+      ${eu.gerencia ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
     </nav>`;
 }
 function fecharMenu() { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#mn').setAttribute('aria-expanded', 'false'); } }
@@ -119,10 +119,10 @@ $('#barra').addEventListener('click', (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('#barra')) fecharMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
 async function contarPendentes() {
-  if (!pode('admin')) return;
+  if (!eu?.gerencia) return;
   try {
     const n = (await api('GET', '/api/usuarios')).filter(u => !u.aprovado).length;
-    if (n !== pendentes) { pendentes = n; renderBarra(); }
+    if (n !== pendentes) { pendentes = n; renderBarra(); if (!location.hash.replace(/^#\/?/, '')) home(); }
   } catch { /* sem aviso de pendentes */ }
 }
 
@@ -137,6 +137,7 @@ function home() {
       <a class="grande" href="#/guias"><span class="ic" aria-hidden="true">📖</span><b>Guias de side</b><span>O que entra e o que sai em cada matchup</span></a>
       <a class="grande" href="#/partidas"><span class="ic" aria-hidden="true">🎴</span><b>Registro de partidas</b><span>Seus resultados e estatísticas</span></a>
       <a class="grande" href="#/conta"><span class="ic" aria-hidden="true">👤</span><b>Perfil do jogador</b><span>Nicks, foto e equipe</span></a>
+      ${eu.gerencia ? `<a class="grande" href="#/usuarios"><span class="ic" aria-hidden="true">🛡️</span><b>Gerenciar usuários</b><span>Aprovar cadastros e definir papéis${pendentes ? ` · ${pendentes} aguardando` : ''}</span></a>` : ''}
     </nav>`;
 }
 
@@ -526,8 +527,8 @@ async function editarMatchup(id, mid) {
 
 // ---------------- Usuários (admin) ----------------
 async function usuarios() {
-  if (!pode('admin')) { location.hash = '#/'; return; }
-  topo('Usuários');
+  if (!eu.gerencia) { location.hash = '#/'; return; }
+  topo('Gerenciar usuários');
   const todos = await api('GET', '/api/usuarios');
   const pend = todos.filter(u => !u.aprovado), us = todos.filter(u => u.aprovado);
   tela.innerHTML = `${pend.length ? `<h2 class="mt" style="margin:0 0 6px">Aguardando aprovação (${pend.length})</h2>

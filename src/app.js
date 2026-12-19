@@ -18,8 +18,15 @@ function deckParaJson(d) {
 }
 const muParaJson = (m) => ({ id: m.id, nome: m.nome, postura: m.postura, entram: J(m.entram, []), saem: J(m.saem, []), dicas: J(m.dicas, []), ordem: m.ordem });
 
-export function criarApp(db, { limiteLogin = 10 } = {}) {
+export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   const app = express();
+  // Gerenciar usuários é só do dono do app (e-mail do ADMIN_EMAIL). Sem dono configurado, vale qualquer admin.
+  const ehDono = (u) => Boolean(u) && u.papel === 'admin' && (!emailDono || u.email.toLowerCase() === emailDono.toLowerCase());
+  const exigirDono = (req, res, next) => {
+    if (!req.user) return res.status(401).json({ erro: 'Faça login para continuar.' });
+    if (!ehDono(req.user)) return res.status(403).json({ erro: 'Você não tem permissão para isso.' });
+    next();
+  };
   app.set('trust proxy', 'loopback, uniquelocal');
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -37,7 +44,7 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
   // ---------- Autenticação ----------
   app.get('/api/eu', (req, res) => {
     const foto = req.user ? db.prepare('SELECT foto FROM users WHERE id=?').get(req.user.id).foto : '';
-    res.json({ user: req.user && { ...req.user, foto } });
+    res.json({ user: req.user && { ...req.user, foto, gerencia: ehDono(req.user) } });
   });
 
   app.post('/api/entrar', limitarTentativas(limiteLogin), (req, res) => {
@@ -46,7 +53,7 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
     if (!u || !conferirSenha(String(senha), u.senha)) return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     if (!u.aprovado) return res.status(403).json({ erro: 'Seu cadastro ainda aguarda a aprovação de um admin.' });
     res.cookie(COOKIE, criarSessao(db, u.id), opcoesCookie(req));
-    res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel, foto: u.foto } });
+    res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel, foto: u.foto, gerencia: ehDono(u) } });
   });
 
   app.post('/api/cadastro', limitarTentativas(5), (req, res) => {
@@ -102,21 +109,21 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
   });
 
   // ---------- Usuários (admin) ----------
-  app.get('/api/usuarios', exigir('admin'), (_req, res) => {
+  app.get('/api/usuarios', exigirDono, (_req, res) => {
     res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
   });
   // Aprovar: a pessoa passa a poder entrar. Reprovar: o pedido some da lista (a pessoa pode pedir de novo).
-  app.post('/api/usuarios/:id/aprovar', exigir('admin'), (req, res) => {
+  app.post('/api/usuarios/:id/aprovar', exigirDono, (req, res) => {
     const r = db.prepare('UPDATE users SET aprovado=1 WHERE id=? AND aprovado=0').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
     res.json({ ok: true });
   });
-  app.post('/api/usuarios/:id/reprovar', exigir('admin'), (req, res) => {
+  app.post('/api/usuarios/:id/reprovar', exigirDono, (req, res) => {
     const r = db.prepare('DELETE FROM users WHERE id=? AND aprovado=0').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
     res.json({ ok: true });
   });
-  app.put('/api/usuarios/:id', exigir('admin'), (req, res) => {
+  app.put('/api/usuarios/:id', exigirDono, (req, res) => {
     const { papel } = req.body || {};
     if (!['admin', 'editor', 'jogador'].includes(papel)) return res.status(400).json({ erro: 'Papel inválido.' });
     if (Number(req.params.id) === req.user.id && papel !== 'admin') return res.status(400).json({ erro: 'Você não pode tirar o próprio papel de admin.' });

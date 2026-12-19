@@ -11,7 +11,7 @@ before(async () => {
   importarSeed(db);
   garantirAdmin(db, { email: 'admin@teste.com', senha: 'senha-admin-123' });
   db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('editor@teste.com','Editor',?,'editor')`).run(hashSenha('senha-editor-123'));
-  servidor = criarApp(db, { limiteLogin: 1000 }).listen(0);
+  servidor = criarApp(db, { limiteLogin: 1000, emailDono: 'admin@teste.com' }).listen(0);
   await new Promise(r => servidor.once('listening', r));
   base = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -189,4 +189,16 @@ test('perfil: campos opcionais, foto validada e cada um só mexe no próprio', a
   const a = cliente();
   await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
   assert.equal((await a('GET', '/api/perfil')).json.nick_arena, '');
+});
+
+test('gerenciar usuários é só do dono, mesmo para outro admin', async () => {
+  const outro = db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('outro@teste.com','Outro',?,'admin')`).run(hashSenha('senha-outro-123'));
+  const cookie = `${COOKIE}=${criarSessao(db, outro.lastInsertRowid)}`;
+  assert.equal((await fetch(base + '/api/usuarios', { headers: { cookie } })).status, 403);
+  assert.equal((await fetch(base + '/api/usuarios/1/aprovar', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}' })).status, 403);
+  assert.equal((await (await fetch(base + '/api/eu', { headers: { cookie } })).json()).user.gerencia, false);
+  const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const dono = { cookie: `${COOKIE}=${criarSessao(db, donoId)}` };
+  assert.equal((await fetch(base + '/api/usuarios', { headers: dono })).status, 200);
+  assert.equal((await (await fetch(base + '/api/eu', { headers: dono })).json()).user.gerencia, true);
 });

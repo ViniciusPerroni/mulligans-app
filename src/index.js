@@ -15,7 +15,7 @@ if (garantirAdmin(db, { email: process.env.ADMIN_EMAIL, senha: process.env.ADMIN
 db.prepare(`DELETE FROM sessions WHERE expira_em <= datetime('now')`).run();
 agendarBackups(db, path.join(pastaDados, 'backups'), Number(process.env.BACKUP_DIAS || 14));
 
-const app = criarApp(db);
+const app = criarApp(db, { emailDono: process.env.ADMIN_EMAIL || '' });
 const porta = Number(process.env.PORT || 3000);
 const servidor = app.listen(porta, () => console.log(`Mulligans rodando na porta ${porta}`));
 
