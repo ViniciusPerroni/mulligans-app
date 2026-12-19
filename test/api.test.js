@@ -121,12 +121,17 @@ test('editar a lista não pode quebrar matchups existentes', async () => {
   assert.ok(r.json.erros.some(x => x.includes('Swamp')));
 });
 
-test('criar deck novo', async () => {
+test('criar e excluir deck é só do dono; editor não consegue', async () => {
+  const deck = { nome: 'Deck Teste', posturas: { A: ['Agressor', '#e4002b'] }, lista: { Main: [[60, 'Mountain']], Sideboard: [[1, 'Pyroblast']] } };
   const e = cliente();
   await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
-  const r = await e('POST', '/api/decks', { nome: 'Deck Teste', posturas: { A: ['Agressor', '#e4002b'] }, lista: { Main: [[60, 'Mountain']], Sideboard: [[1, 'Pyroblast']] } });
+  assert.equal((await e('POST', '/api/decks', deck)).status, 403);
+  assert.equal((await e('DELETE', '/api/decks/spy-walls')).status, 403);
+  const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const d = { cookie: `${COOKIE}=${criarSessao(db, donoId)}`, 'content-type': 'application/json' };
+  const r = await fetch(base + '/api/decks', { method: 'POST', headers: d, body: JSON.stringify(deck) });
   assert.equal(r.status, 201);
-  assert.equal(r.json.id, 'deck-teste');
+  assert.equal((await r.json()).id, 'deck-teste');
 });
 
 test('partidas: cada jogador vê só as suas, com estatísticas', async () => {

@@ -431,7 +431,7 @@ function textoLista(t) {
 }
 
 async function editarDeck(id) {
-  if (!pode('editor')) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  if (!pode('editor') || (id === 'novo' && !eu.gerencia)) { location.hash = eu ? '#/' : '#/entrar'; return; }
   const novo = id === 'novo';
   const D = novo
     ? { nome: '', formato: 'Pauper', cores: '', cor: '#e3262b', resumo: '', planos: [], chave: [], posturas: { A: ['Agressor', '#e4002b'], K: ['Controle', '#1f6fd1'] }, lista: { Criaturas: [], Mágicas: [], Terrenos: [], Sideboard: [] }, lista_fonte: '', fonte: '', matchups: [] }
@@ -453,7 +453,7 @@ async function editarDeck(id) {
     <label>Posturas (letra, nome e cor)</label><div id="pst">${Object.entries(D.posturas).map(([k, [n, c]]) => linhaPostura(k, n, c)).join('')}</div>
     <button type="button" class="btn sec peq" id="addp">+ Postura</button>
     <div id="er"></div>
-    <div class="acoes"><button class="btn" type="submit">Salvar deck</button>${!novo && pode('admin') ? '<button type="button" class="btn sec" id="del">Excluir deck</button>' : ''}</div>
+    <div class="acoes"><button class="btn" type="submit">Salvar deck</button>${!novo && eu.gerencia ? '<button type="button" class="btn sec" id="del">Excluir deck</button>' : ''}</div>
   </form>
   ${novo ? '' : `<h2>Matchups</h2><div class="bar"><a class="btn" href="#/editar/${esc(id)}/mu/novo">+ Novo matchup</a></div>
     <div id="mus">${D.matchups.map((m, i) => `<div class="mul" style="--k:${esc(D.posturas[m.postura]?.[1] || '#666')}" data-id="${m.id}">

@@ -181,7 +181,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     return erros;
   }
 
-  app.post('/api/decks', exigir('editor'), (req, res) => {
+  app.post('/api/decks', exigirDono, (req, res) => {
     const c = camposDeck(req.body || {});
     const id = slug(req.body?.id || c.nome);
     if (!id) return res.status(400).json({ erros: ['O deck precisa de um nome.'] });
@@ -205,7 +205,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json({ id: atual.id });
   });
 
-  app.delete('/api/decks/:id', exigir('admin'), (req, res) => {
+  app.delete('/api/decks/:id', exigirDono, (req, res) => {
     const r = db.prepare('DELETE FROM decks WHERE id=?').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Deck não encontrado.' });
     res.json({ ok: true });
