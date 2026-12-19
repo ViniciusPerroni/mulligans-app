@@ -318,7 +318,7 @@ export function criarApp(db, { limiteLogin = 10 } = {}) {
 
   // ---------- Front ----------
   app.get('/saude', (_req, res) => res.json({ ok: true }));
-  app.use(express.static(path.join(raiz, 'public'), { index: 'index.html', maxAge: '1h' }));
+  app.use(express.static(path.join(raiz, 'public'), { index: 'index.html', maxAge: 0 }));
   app.use((_req, res) => res.sendFile(path.join(raiz, 'public', 'index.html')));
 
   // Erros inesperados: resposta genérica, detalhe só no log.
