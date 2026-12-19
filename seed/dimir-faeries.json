@@ -1,0 +1,933 @@
+{
+ "id": "dimir-faeries",
+ "nome": "Dimir Faeries",
+ "formato": "Pauper",
+ "cores": "Dimir (azul e preto)",
+ "atualizado": "19/12/2026",
+ "fonte": "Dimir Faeries Sideguide · barff (resumo em PT-BR)",
+ "resumo": "Tempo-controle azul e preto: Spellstutter Sprite e Counterspell anulam as jogadas-chave do oponente, enquanto Faerie Seer, Augur of Bolas e Baleful Strix geram valor e abrem espaço para os Ninjas. Thorn of the Black Rose (Monarca) e as compras mantêm o fluxo de cartas até o deck assumir o controle da partida.",
+ "planos": [
+  "Monarca cedo com Thorn of the Black Rose para ganhar no fluxo de cartas.",
+  "Ninjas (Ninja of the Deep Hours, Mukotai Ambusher) devolvendo Spellstutter Sprite à mão para anular de novo.",
+  "Controle reativo: jogar no turno do oponente com counters e remoções, usando iscas para abrir janelas no seu turno.",
+  "Bojuka Bog e Arms of Hadar para limpar cemitério e mesa nos momentos decisivos."
+ ],
+ "chave": [
+  "Spellstutter Sprite",
+  "Counterspell",
+  "Snuff Out",
+  "Baleful Strix",
+  "Ninja of the Deep Hours",
+  "Thorn of the Black Rose",
+  "Bojuka Bog",
+  "Arms of Hadar"
+ ],
+ "posturas": {
+  "K": [
+   "Controle",
+   "#1f6fd1"
+  ],
+  "P": [
+   "Pressão",
+   "#e4002b"
+  ],
+  "M": [
+   "Monarca e valor",
+   "#12935a"
+  ],
+  "D": [
+   "Defensivo",
+   "#e08a00"
+  ]
+ },
+ "lista": {
+  "Criaturas": [
+   [
+    3,
+    "Faerie Seer"
+   ],
+   [
+    3,
+    "Augur of Bolas"
+   ],
+   [
+    3,
+    "Spellstutter Sprite"
+   ],
+   [
+    4,
+    "Baleful Strix"
+   ],
+   [
+    2,
+    "Ninja of the Deep Hours"
+   ],
+   [
+    1,
+    "Mukotai Ambusher"
+   ],
+   [
+    2,
+    "Thorn of the Black Rose"
+   ]
+  ],
+  "Mágicas": [
+   [
+    4,
+    "Counterspell"
+   ],
+   [
+    2,
+    "Dispel"
+   ],
+   [
+    3,
+    "Brainstorm"
+   ],
+   [
+    2,
+    "Plunder the Trollshaws"
+   ],
+   [
+    4,
+    "Lórien Revealed"
+   ],
+   [
+    4,
+    "Snuff Out"
+   ],
+   [
+    3,
+    "Cast Down"
+   ],
+   [
+    1,
+    "Extract a Confession"
+   ],
+   [
+    1,
+    "Arms of Hadar"
+   ]
+  ],
+  "Terrenos": [
+   [
+    10,
+    "Island"
+   ],
+   [
+    1,
+    "Swamp"
+   ],
+   [
+    4,
+    "Contaminated Aquifer"
+   ],
+   [
+    2,
+    "Bojuka Bog"
+   ],
+   [
+    1,
+    "Seething Landscape"
+   ]
+  ],
+  "Sideboard": [
+   [
+    4,
+    "Annul"
+   ],
+   [
+    4,
+    "Blue Elemental Blast"
+   ],
+   [
+    2,
+    "Hydroblast"
+   ],
+   [
+    1,
+    "Arms of Hadar"
+   ],
+   [
+    1,
+    "Okiba-Gang Shinobi"
+   ],
+   [
+    1,
+    "Campfire"
+   ],
+   [
+    2,
+    "Relic of Progenitus"
+   ]
+  ]
+ },
+ "lista_fonte": "Lista do guia do barff",
+ "matchups": [
+  {
+   "d": "Auras Hexproof",
+   "p": "K",
+   "i": [
+    "+4 Annul",
+    "+1 Arms of Hadar",
+    "+1 Campfire",
+    "+1 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-3 Cast Down",
+    "-2 Dispel",
+    "-1 Snuff Out",
+    "-2 Thorn of the Black Rose"
+   ],
+   "t": [
+    "J1 é perigoso: na play eles montam criatura + Ethereal Armor + Rancor rápido; evite virar mana no T3 deles.",
+    "Cave por Extract a Confession; mãos cheias de Counterspell e Spellstutter Sprite seguram as auras.",
+    "Baleful Strix trava a mesa (anule as auras de first strike). Cuidado com Ram Through e Scattershot Archer."
+   ]
+  },
+  {
+   "d": "BG Fog",
+   "p": "M",
+   "i": [
+    "+4 Annul",
+    "+1 Campfire",
+    "+1 Okiba-Gang Shinobi",
+    "+2 Relic of Progenitus"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-2 Cast Down"
+   ],
+   "t": [
+    "Ninja ou Monarca cedo para acompanhar o card advantage deles.",
+    "Spellstutter Sprite reciclada por ninjutsu anula quase tudo no mid/late game.",
+    "Jogue em volta de Crypt Rats e Murmuring Mystic; ninjutsu em resposta ao Desert. Alternativa: só −1 Cast Down e jogar com 61."
+   ]
+  },
+  {
+   "d": "BG Gardens",
+   "p": "M",
+   "i": [
+    "+4 Annul",
+    "+1 Campfire",
+    "+1 Okiba-Gang Shinobi",
+    "+1 Relic of Progenitus"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-1 Cast Down"
+   ],
+   "t": [
+    "Monarca no início: mãos com Thorn of the Black Rose (ou que cavem por ela) são ótimas.",
+    "Spellstutter Sprite costuma decidir o J1; tenha plano reserva contra Crypt Rats.",
+    "Com Desert, não ataque à toa: tenha 2 Ninjas na mão antes de comprometer as criaturas pequenas. Cuidado com Plant + Map token roubando o Monarca."
+   ]
+  },
+  {
+   "d": "BG Pestilence",
+   "p": "M",
+   "i": [
+    "+4 Annul",
+    "+1 Campfire",
+    "+1 Okiba-Gang Shinobi",
+    "+1 Relic of Progenitus"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-1 Cast Down"
+   ],
+   "t": [
+    "Monarca cedo; cartas-chave: Spellstutter Sprite, Counterspell, Dispel e Bojuka Bog.",
+    "Tenha sempre um counter para Pestilence (Annul ajuda muito pós-side).",
+    "Use a Sprite para as compras e remoções deles e guarde Counterspell para a Pestilence."
+   ]
+  },
+  {
+   "d": "Boros Moxite",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+1 Arms of Hadar",
+    "+1 Relic of Progenitus",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher",
+    "-1 Thorn of the Black Rose",
+    "-1 Snuff Out",
+    "-1 Augur of Bolas",
+    "-1 Faerie Seer",
+    "-1 Counterspell"
+   ],
+   "t": [
+    "Anule os artefatos de compra/descarte e Pursue the Past cedo para segurar o Sneaky Snacker.",
+    "Se perder o início, bloqueie com Baleful Strix e busque Arms of Hadar + Bojuka Bog juntos.",
+    "Este plano mantém fadas e Ninjas; veja também o plano de controle pesado."
+   ]
+  },
+  {
+   "d": "Boros Moxite (plano controle)",
+   "p": "K",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+4 Annul",
+    "+1 Arms of Hadar",
+    "+1 Campfire",
+    "+2 Relic of Progenitus"
+   ],
+   "o": [
+    "-3 Faerie Seer",
+    "-3 Spellstutter Sprite",
+    "-1 Mukotai Ambusher",
+    "-2 Ninja of the Deep Hours",
+    "-1 Snuff Out",
+    "-1 Extract a Confession",
+    "-2 Dispel",
+    "-1 Thorn of the Black Rose"
+   ],
+   "t": [
+    "Tira o pacote de fadas e Ninjas e joga só no turno do oponente, com counters de 1 mana.",
+    "Gera valor com Baleful Strix, Plunder the Trollshaws e Monarca; Campfire dá vida e recicla o cemitério.",
+    "O autor tem tido bons resultados com este plano; no presencial, cuidado com o tempo de partida."
+   ]
+  },
+  {
+   "d": "Boros Tribe",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Arms of Hadar",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher",
+    "-1 Thorn of the Black Rose",
+    "-1 Augur of Bolas",
+    "-1 Baleful Strix",
+    "-1 Counterspell",
+    "-1 Snuff Out",
+    "-1 Faerie Seer"
+   ],
+   "t": [
+    "Anule as compras/descartes cedo para evitar Sneaky Snacker.",
+    "Menos pressão que o Moxite: dá tempo de estabilizar. Segure Snuff Out para Tireless Tribe + Inside Out.",
+    "Eles têm pouca remoção: Ninjas funcionam. Bojuka Bog exila Snackers e Eidolons."
+   ]
+  },
+  {
+   "d": "BW Glintblade",
+   "p": "K",
+   "i": [
+    "+4 Annul",
+    "+1 Arms of Hadar",
+    "+1 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Mukotai Ambusher",
+    "-1 Thorn of the Black Rose",
+    "-1 Snuff Out",
+    "-1 Extract a Confession",
+    "-1 Dispel",
+    "-1 Augur of Bolas"
+   ],
+   "t": [
+    "Jogue no valor e no controle: anule artefatos, encantamentos e Refurbished Familiar.",
+    "Plunder e Lórien Revealed repõem a mão contra o descarte deles.",
+    "Arms of Hadar limpa a mesa quando eles montarem presença."
+   ]
+  },
+  {
+   "d": "Dimir Control",
+   "p": "P",
+   "i": [
+    "+1 Campfire",
+    "+1 Okiba-Gang Shinobi",
+    "+2 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Extract a Confession",
+    "-2 Snuff Out",
+    "-1 Mukotai Ambusher"
+   ],
+   "t": [
+    "Eles sofrem contra muitas criaturas: curva com Faerie Seer, Augur e Strix, depois Ninja.",
+    "Use iscas no turno deles para fazê-los virar mana antes do Monarca. Tenha resposta para Murmuring Mystic.",
+    "Contra Arms of Hadar + Campfire, guarde uma criatura-chave na mão. Plunder no turno deles é ótima isca."
+   ]
+  },
+  {
+   "d": "Dimir Faeries (mirror)",
+   "p": "P",
+   "i": [
+    "+1 Arms of Hadar",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher"
+   ],
+   "t": [
+    "Quem curva melhor com criaturas sai na frente: priorize pressão.",
+    "Não vire toda a mana no seu turno a partir do T4 (Thorn of the Black Rose deles).",
+    "Não dê valor à Spellstutter Sprite deles; dois Ninjas na mão driblam Snuff Out."
+   ]
+  },
+  {
+   "d": "Dimir Terror",
+   "p": "K",
+   "i": [
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Arms of Hadar",
+    "-1 Mukotai Ambusher",
+    "-1 Faerie Seer"
+   ],
+   "t": [
+    "Controle: mãos que seguram o início com Counterspell, remoção, Strix e Bojuka Bog.",
+    "Anule Abandon Attachments para não sair Sneaky Snacker.",
+    "Com o cemitério sob controle, eles gastam muita mana: abra janelas para Monarca e Lórien."
+   ]
+  },
+  {
+   "d": "Dredge",
+   "p": "K",
+   "i": [
+    "+2 Relic of Progenitus",
+    "+1 Arms of Hadar"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Snuff Out"
+   ],
+   "t": [
+    "Bojuka Bog é a carta mais forte: use no momento em que segura o jogo, não cedo à toa.",
+    "Arms of Hadar + hate de cemitério tira eles do jogo; Dread Return precisa de 3 criaturas.",
+    "Cuidado com Masked Vandal no seu Relic."
+   ]
+  },
+  {
+   "d": "Elves",
+   "p": "K",
+   "i": [
+    "+1 Arms of Hadar",
+    "+2 Annul"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Mukotai Ambusher"
+   ],
+   "t": [
+    "Mate ou anule o Priest of Titania até o T2: se ele ficar, perde ~70% dos jogos.",
+    "Counters nas compras (Lead the Stampede, Winding Way, Distant Melody); remoção em Timberwatch, Hunter e Hydra.",
+    "Arms of Hadar limpa os pequenos; pós-side, Annul cuida da Nyxborn Hydra."
+   ]
+  },
+  {
+   "d": "Esper Affinity",
+   "p": "K",
+   "i": [
+    "+4 Annul",
+    "+1 Arms of Hadar",
+    "+1 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Mukotai Ambusher",
+    "-1 Thorn of the Black Rose",
+    "-1 Extract a Confession",
+    "-1 Snuff Out",
+    "-1 Dispel",
+    "-1 Augur of Bolas"
+   ],
+   "t": [
+    "Um dos piores matchups: anule os artefatos do início para travar a afinidade.",
+    "Mãos equilibradas com Strix, Augur, Plunder e Counterspell; guarde Lórien para depois.",
+    "Arms of Hadar para a mesa cheia; remoção em Kor Skyfisher e Myr Enforcer."
+   ]
+  },
+  {
+   "d": "Esper Leonardo",
+   "p": "D",
+   "i": [
+    "+4 Annul",
+    "+1 Arms of Hadar",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-1 Thorn of the Black Rose",
+    "-1 Extract a Confession",
+    "-2 Dispel",
+    "-1 Counterspell",
+    "-1 Faerie Seer"
+   ],
+   "t": [
+    "Mãos com Augur e Baleful Strix seguram a pressão inicial.",
+    "Snuff Out responde ao Leonardo; Strix bloqueia Utrom Monitor e Myr Enforcer.",
+    "Annul pega Refurbished Familiar e Springleaf Drum; Thorn só com o jogo controlado."
+   ]
+  },
+  {
+   "d": "Grixis Affinity",
+   "p": "K",
+   "i": [
+    "+4 Annul",
+    "+2 Hydroblast",
+    "+1 Relic of Progenitus"
+   ],
+   "o": [
+    "-3 Augur of Bolas",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-1 Snuff Out",
+    "-1 Counterspell"
+   ],
+   "t": [
+    "O pior matchup: o melhor caminho é Thorn no T4, com counters para os artefatos do início.",
+    "Anule Refurbished Familiar cedo para não perder o Monarca.",
+    "Cuidado com Makeshift Munitions, Blood Fountain e Black Mage's Rod. Opção: +1 Campfire e −1 Mukotai."
+   ]
+  },
+  {
+   "d": "Gruul Ponza",
+   "p": "M",
+   "i": [
+    "+3 Blue Elemental Blast / Hydroblast"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Arms of Hadar"
+   ],
+   "t": [
+    "Mãos com Swamp + Snuff Out (na draw) ou remoção (na play) para matar o Arbor Elf.",
+    "Ninja of the Deep Hours entre T2 e T3 cava terrenos e pressiona.",
+    "O melhor plano é o Monarca. Use Lórien para buscar Contaminated Aquifer e proteger a fonte preta."
+   ]
+  },
+  {
+   "d": "Gruul Ramp",
+   "p": "M",
+   "i": [
+    "+2 Annul",
+    "+2 Hydroblast"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Mukotai Ambusher",
+    "-1 Arms of Hadar"
+   ],
+   "t": [
+    "Thorn of the Black Rose bem encaixada é a principal condição de vitória.",
+    "Mate o Arbor Elf cedo (Swamp + Snuff Out).",
+    "Cuidado com Ram Through, Suplex e Breath Weapon: tenha resposta antes de pegar o Monarca."
+   ]
+  },
+  {
+   "d": "Izzet Control",
+   "p": "P",
+   "i": [
+    "+3 Blue Elemental Blast",
+    "+1 Campfire",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher",
+    "-3 Cast Down"
+   ],
+   "t": [
+    "Como contra Dimir Control: presença de mesa cedo e iscas no turno deles.",
+    "O Monarca é forte aqui; Bojuka Bog pega Plunder e Twinned Vision.",
+    "Responda ao Murmuring Mystic e, contra Breath Weapon, guarde criaturas na mão."
+   ]
+  },
+  {
+   "d": "Jeskai Ephemerate",
+   "p": "P",
+   "i": [
+    "+3 Blue Elemental Blast / Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Arms of Hadar",
+    "-1 Mukotai Ambusher",
+    "-1 Extract a Confession",
+    "-1 Baleful Strix",
+    "-1 Cast Down",
+    "-1 Brainstorm / Plunder the Trollshaws / Augur of Bolas"
+   ],
+   "t": [
+    "Aproveite o início fraco deles com Ninja (com Dispel de apoio) ou Monarca.",
+    "Counterspell em Mulldrifter, Archaeomancer, Lórien e Murmuring Mystic; Snuff Out também pega Ephemerate.",
+    "Bojuka Bog contra Archaeomancer. As ameaças deles começam no T4."
+   ]
+  },
+  {
+   "d": "Jund Wildfire",
+   "p": "M",
+   "i": [
+    "+4 Annul",
+    "+2 Hydroblast",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-3 Augur of Bolas",
+    "-1 Mukotai Ambusher",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-1 Brainstorm"
+   ],
+   "t": [
+    "Monarca cedo com Thorn of the Black Rose para acompanhar o valor deles.",
+    "Não deixe Refurbished Familiar entrar cedo; anule Cleansing Wildfire e os primeiros artefatos.",
+    "Cuidado com Makeshift Munitions; Strix e Snuff Out lidam com Writhing Chrysalis."
+   ]
+  },
+  {
+   "d": "Mono Black Sacrifice",
+   "p": "K",
+   "i": [
+    "+1 Arms of Hadar",
+    "+1 Campfire",
+    "+2 Relic of Progenitus"
+   ],
+   "o": [
+    "-4 Snuff Out"
+   ],
+   "t": [
+    "Controle cedo: Sprite e Counterspell em Carrion Feeder, Mortician Beetle e Bloodthrone Vampire.",
+    "Junte remoção com counter (Supernatural Stamina); Arms of Hadar para os pequenos.",
+    "Cuidado com Rite of Consumption em criatura grande."
+   ]
+  },
+  {
+   "d": "Mono Blue Faeries",
+   "p": "K",
+   "i": [
+    "+1 Arms of Hadar",
+    "+1 Campfire",
+    "+2 Annul"
+   ],
+   "o": [
+    "-2 Thorn of the Black Rose",
+    "-1 Dispel",
+    "-1 Counterspell"
+   ],
+   "t": [
+    "Keep com remoção; Snuff Out mata e ainda deixa mana para sua criatura no T2.",
+    "Não dê valor à Spellstutter Sprite deles; tenha Snuff Out de reserva.",
+    "Cuidado com Brinebarrow Intruder e Humbling Elder no combate."
+   ]
+  },
+  {
+   "d": "Mono Blue Terror",
+   "p": "K",
+   "i": [
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Arms of Hadar",
+    "-1 Mukotai Ambusher",
+    "-1 Faerie Seer"
+   ],
+   "t": [
+    "Bom matchup: mãos com Strix, Snuff Out, Bojuka Bog e Extract a Confession.",
+    "Counters atrasam o cemitério deles; o perigo são vários Tolarian Terror no T3–T4.",
+    "Guarde Bog ou Relic para Sleep of the Dead no late game. Opção: −1 Counterspell no lugar do Faerie Seer."
+   ]
+  },
+  {
+   "d": "Mono Red Madness",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-1 Thorn of the Black Rose",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-1 Baleful Strix",
+    "-1 Thorn of the Black Rose / Faerie Seer"
+   ],
+   "t": [
+    "J1 é muito difícil; pós-side melhora bastante.",
+    "Anule as compras/descartes para segurar o Sneaky Snacker; Plunder no fim do turno deles.",
+    "Augur sobrevive ao Lava Dart e vira Ninja. Depois, foco no Guttersnipe e nos motores de cartas."
+   ]
+  },
+  {
+   "d": "Mono Red Rally",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+2 Annul",
+    "+1 Arms of Hadar",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-2 Thorn of the Black Rose",
+    "-1 Extract a Confession",
+    "-1 Baleful Strix",
+    "-1 Plunder the Trollshaws",
+    "-1 Faerie Seer / Plunder the Trollshaws / Counterspell"
+   ],
+   "t": [
+    "Tenha counter nos T2–T4 (às vezes vale mais que baixar criatura no T2).",
+    "Alvos: Burning-Tree Emissary, Goblin Bushwhacker, Tomb Raider, Synthesizer; cuidado com iscas de 1 mana.",
+    "Augur segura bem; pós-side, cuidado com End the Festivities e Tectonic Hazard."
+   ]
+  },
+  {
+   "d": "Naya Gates",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast / Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Arms of Hadar"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Mukotai Ambusher",
+    "-1 Thorn of the Black Rose",
+    "-1 Faerie Seer",
+    "-1 Augur of Bolas",
+    "-1 Plunder the Trollshaws"
+   ],
+   "t": [
+    "Thorn cedo só com remoção na mão; Ninja com apoio enquanto eles montam a mana.",
+    "No caso comum, segure o jogo e busque Arms of Hadar + Bojuka Bog juntos.",
+    "Guarde um Baleful Strix para Guardian of the Guildpact; jogos longos, cuidado com deck out."
+   ]
+  },
+  {
+   "d": "Rakdos Madness",
+   "p": "D",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-4 Snuff Out",
+    "-1 Extract a Confession",
+    "-2 Thorn of the Black Rose",
+    "-1 Dispel",
+    "-1 Baleful Strix"
+   ],
+   "t": [
+    "Controle e defesa: anule os motores de compra/descarte.",
+    "Relic segura Sneaky Snacker e Faithless Looting; sem Lava Dart, Ninjas funcionam no mid game.",
+    "Vampire's Kiss e Alms of the Vein só param com Counterspell ou Sprite. Opção: −1 Augur no lugar do Strix."
+   ]
+  },
+  {
+   "d": "Ruby Storm (RG Storm)",
+   "p": "K",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-2 Thorn of the Black Rose",
+    "-1 Mukotai Ambusher",
+    "-1 Extract a Confession",
+    "-2 Baleful Strix",
+    "-1 Plunder the Trollshaws / Augur of Bolas"
+   ],
+   "t": [
+    "Controle extremo: nunca vire toda a mana a partir do T3.",
+    "Mate as criaturas que reduzem custo e anule as cartas de valor.",
+    "Snuff Out é excelente aqui; recarregue com Plunder, Augur e Ninjas."
+   ]
+  },
+  {
+   "d": "Ruby Storm (sem Strix e Monarca)",
+   "p": "K",
+   "i": [
+    "+4 Blue Elemental Blast",
+    "+2 Hydroblast",
+    "+1 Okiba-Gang Shinobi",
+    "+2 Relic of Progenitus"
+   ],
+   "o": [
+    "-4 Baleful Strix",
+    "-2 Thorn of the Black Rose",
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher",
+    "-1 Faerie Seer"
+   ],
+   "t": [
+    "Plano preferido do autor: sem Baleful Strix nem Monarca.",
+    "Relic contra o valor do Twinned Vision.",
+    "Se eles trouxerem Writhing Chrysalis, o plano com Strix fica melhor."
+   ]
+  },
+  {
+   "d": "Spy Walls Combo",
+   "p": "K",
+   "i": [
+    "+2 Relic of Progenitus",
+    "+1 Arms of Hadar",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-2 Dispel",
+    "-1 Mukotai Ambusher",
+    "-1 Extract a Confession"
+   ],
+   "t": [
+    "Mate as criaturas de mana cedo; o combo precisa de 3 criaturas para o Dread Return.",
+    "Counters nas compras (Lead the Stampede, Winding Way); Sprite joga em volta de Mesmeric Fiend.",
+    "Arms of Hadar limpa Fiend e criaturas pequenas. Relic com apoio (Masked Vandal)."
+   ]
+  },
+  {
+   "d": "Tron Flicker",
+   "p": "P",
+   "i": [
+    "+3 Annul",
+    "+3 Blue Elemental Blast / Hydroblast",
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Mukotai Ambusher",
+    "-1 Extract a Confession",
+    "-1 Arms of Hadar",
+    "-3 Cast Down",
+    "-2 Baleful Strix",
+    "-1 Plunder the Trollshaws"
+   ],
+   "t": [
+    "Seja proativo: Ninjas e Monarca cedo.",
+    "Giant's Boulder é ótimo alvo para Annul ou Sprite.",
+    "Bojuka Bog na hora certa corta Mnemonic Wall + Ephemerate/Ghostly Flicker; Snuff Out fica."
+   ]
+  },
+  {
+   "d": "Tron Monsters",
+   "p": "P",
+   "i": [
+    "+4 Annul",
+    "+1 Okiba-Gang Shinobi",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-1 Mukotai Ambusher",
+    "-1 Arms of Hadar",
+    "-1 Plunder the Trollshaws",
+    "-1 Faerie Seer",
+    "-1 Spellstutter Sprite",
+    "-1 Augur of Bolas"
+   ],
+   "t": [
+    "Pressão cedo com Ninjas ou Thorn.",
+    "Pós-side, cuidado com Breath Weapon: guarde criaturas na mão sem reserva.",
+    "Remoção nos atropeladores, Strix bloqueia o resto; Campfire contra deck out (cuidado com Giant's Boulder)."
+   ]
+  },
+  {
+   "d": "Tron Eldrazi",
+   "p": "P",
+   "i": [
+    "+4 Annul",
+    "+1 Okiba-Gang Shinobi",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-1 Mukotai Ambusher",
+    "-1 Arms of Hadar",
+    "-1 Plunder the Trollshaws",
+    "-1 Faerie Seer",
+    "-1 Spellstutter Sprite",
+    "-1 Augur of Bolas"
+   ],
+   "t": [
+    "Mesmo plano do Tron Monsters: pressão cedo com Ninjas ou Thorn.",
+    "Annul na Nyxborn Hydra sempre que possível.",
+    "As preocupações principais são Bramble Wurm e Hydra; Strix cuida da Chrysalis."
+   ]
+  },
+  {
+   "d": "UG Turbofog",
+   "p": "P",
+   "i": [
+    "+1 Campfire",
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi",
+    "+2 Annul"
+   ],
+   "o": [
+    "-3 Cast Down",
+    "-1 Extract a Confession",
+    "-2 Snuff Out"
+   ],
+   "t": [
+    "Proativo: Ninjas e Thorn logo, cortando as compras deles.",
+    "Sem remoção do lado deles, recicle a Spellstutter Sprite com ninjutsu.",
+    "Okiba-Gang força um fog. Com Murmuring Mystic, mantenha mais Snuff Out."
+   ]
+  },
+  {
+   "d": "UW Familiars",
+   "p": "P",
+   "i": [
+    "+2 Relic of Progenitus",
+    "+1 Okiba-Gang Shinobi"
+   ],
+   "o": [
+    "-1 Extract a Confession",
+    "-1 Mukotai Ambusher",
+    "-1 Baleful Strix / Arms of Hadar"
+   ],
+   "t": [
+    "Pressione: Ninja, Thorn ou counters com criaturas de valor.",
+    "Snuff Out no Sunscape Familiar na hora; counters em Mulldrifter, Archaeomancer e Mystic.",
+    "Bojuka Bog contra Archaeomancer; cuidado com Snap ao usar ninjutsu."
+   ]
+  },
+  {
+   "d": "White Weenie",
+   "p": "D",
+   "i": [
+    "+1 Arms of Hadar",
+    "+1 Campfire"
+   ],
+   "o": [
+    "-1 Thorn of the Black Rose",
+    "-1 Extract a Confession"
+   ],
+   "t": [
+    "Defensivo: Augur e Strix seguram a mesa; busque Arms of Hadar.",
+    "Counterspell no Battle Screech; Dispel no Thraben Charm ou Guardian's Pledge.",
+    "Snuff Out em Leonardo, Kor Skyfisher ou Raffine's Informant; Arms com eles sem mana (Guardian's Pledge)."
+   ]
+  }
+ ],
+ "cor": "#5b3fa8"
+}

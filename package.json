@@ -1,0 +1,19 @@
+{
+  "name": "mulligans-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Guias de sideboard e registro de partidas do time Mulligans (Pauper)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.1.0"
+  }
+}

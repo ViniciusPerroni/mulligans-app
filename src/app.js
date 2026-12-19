@@ -1,0 +1,299 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { COOKIE, carregarUsuario, conferirSenha, criarSessao, exigir, hashSenha, limitarTentativas, opcoesCookie } from './auth.js';
+import { resultadoPartida, validarLista, validarMatchup } from './validate.js';
+
+const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const J = (s, padrao) => { try { return JSON.parse(s); } catch { return padrao; } };
+const hoje = () => new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function deckParaJson(d) {
+  return {
+    id: d.id, nome: d.nome, formato: d.formato, cores: d.cores, cor: d.cor, resumo: d.resumo,
+    planos: J(d.planos, []), chave: J(d.chave, []), posturas: J(d.posturas, {}), lista: J(d.lista, {}),
+    lista_fonte: d.lista_fonte, fonte: d.fonte, atualizado: d.atualizado, ordem: d.ordem,
+  };
+}
+const muParaJson = (m) => ({ id: m.id, nome: m.nome, postura: m.postura, entram: J(m.entram, []), saem: J(m.saem, []), dicas: J(m.dicas, []), ordem: m.ordem });
+
+export function criarApp(db, { codigoCadastro = '' } = {}) {
+  const app = express();
+  app.set('trust proxy', 'loopback, uniquelocal');
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+  app.use(carregarUsuario(db));
+
+  // Pedidos que alteram dados precisam ser JSON: bloqueia formulários de outros sites (CSRF).
+  // DELETE fica de fora porque formulários HTML não conseguem enviá-lo.
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.get('content-type')?.split(';')[0].trim() !== 'application/json') {
+      return res.status(415).json({ erro: 'Envie os dados como JSON.' });
+    }
+    next();
+  });
+
+  // ---------- Autenticação ----------
+  app.get('/api/eu', (req, res) => res.json({ user: req.user, cadastroAberto: Boolean(codigoCadastro) }));
+
+  app.post('/api/entrar', limitarTentativas(), (req, res) => {
+    const { email = '', senha = '' } = req.body || {};
+    const u = db.prepare('SELECT * FROM users WHERE email=?').get(String(email).trim());
+    if (!u || !conferirSenha(String(senha), u.senha)) return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+    res.cookie(COOKIE, criarSessao(db, u.id), opcoesCookie(req));
+    res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel } });
+  });
+
+  app.post('/api/cadastro', limitarTentativas(5), (req, res) => {
+    if (!codigoCadastro) return res.status(403).json({ erro: 'O cadastro está fechado. Peça acesso a um admin.' });
+    const { email = '', nome = '', senha = '', codigo = '' } = req.body || {};
+    if (String(codigo).trim() !== codigoCadastro) return res.status(403).json({ erro: 'Código do time incorreto.' });
+    if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' });
+    if (!String(nome).trim()) return res.status(400).json({ erro: 'Informe seu nome.' });
+    if (String(senha).length < 8) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
+    try {
+      const r = db.prepare(`INSERT INTO users (email,nome,senha) VALUES (?,?,?)`).run(email.trim(), nome.trim(), hashSenha(senha));
+      res.cookie(COOKIE, criarSessao(db, r.lastInsertRowid), opcoesCookie(req));
+      res.status(201).json({ user: { id: Number(r.lastInsertRowid), email: email.trim(), nome: nome.trim(), papel: 'jogador' } });
+    } catch {
+      res.status(409).json({ erro: 'Esse e-mail já tem cadastro.' });
+    }
+  });
+
+  app.post('/api/sair', (req, res) => {
+    if (req.sessao) db.prepare('DELETE FROM sessions WHERE token=?').run(req.sessao);
+    res.clearCookie(COOKIE, { path: '/' });
+    res.json({ ok: true });
+  });
+
+  app.put('/api/eu/senha', exigir(), (req, res) => {
+    const { atual = '', nova = '' } = req.body || {};
+    const u = db.prepare('SELECT senha FROM users WHERE id=?').get(req.user.id);
+    if (!conferirSenha(String(atual), u.senha)) return res.status(400).json({ erro: 'Senha atual incorreta.' });
+    if (String(nova).length < 8) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
+    db.prepare('UPDATE users SET senha=? WHERE id=?').run(hashSenha(nova), req.user.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(req.user.id, req.sessao);
+    res.json({ ok: true });
+  });
+
+  // ---------- Usuários (admin) ----------
+  app.get('/api/usuarios', exigir('admin'), (_req, res) => {
+    res.json(db.prepare('SELECT id,email,nome,papel,criado_em FROM users ORDER BY nome').all());
+  });
+  app.put('/api/usuarios/:id', exigir('admin'), (req, res) => {
+    const { papel } = req.body || {};
+    if (!['admin', 'editor', 'jogador'].includes(papel)) return res.status(400).json({ erro: 'Papel inválido.' });
+    if (Number(req.params.id) === req.user.id && papel !== 'admin') return res.status(400).json({ erro: 'Você não pode tirar o próprio papel de admin.' });
+    const r = db.prepare('UPDATE users SET papel=? WHERE id=?').run(papel, req.params.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Usuário não encontrado.' });
+    res.json({ ok: true });
+  });
+
+  // ---------- Decks (leitura pública) ----------
+  app.get('/api/decks', (_req, res) => {
+    const rows = db.prepare(`SELECT d.id,d.nome,d.formato,d.cores,d.cor,d.atualizado,d.ordem,
+      (SELECT COUNT(*) FROM matchups m WHERE m.deck_id=d.id) n FROM decks d ORDER BY d.ordem, d.nome`).all();
+    res.json(rows);
+  });
+
+  app.get('/api/decks/:id', (req, res) => {
+    const d = db.prepare('SELECT * FROM decks WHERE id=?').get(req.params.id);
+    if (!d) return res.status(404).json({ erro: 'Deck não encontrado.' });
+    const mus = db.prepare('SELECT * FROM matchups WHERE deck_id=? ORDER BY ordem, id').all(d.id).map(muParaJson);
+    res.json({ ...deckParaJson(d), matchups: mus });
+  });
+
+  const camposDeck = (b, atual = {}) => ({
+    nome: String(b.nome ?? atual.nome ?? '').trim(),
+    formato: String(b.formato ?? atual.formato ?? 'Pauper').trim(),
+    cores: String(b.cores ?? atual.cores ?? '').trim(),
+    cor: /^#[0-9a-f]{6}$/i.test(b.cor ?? '') ? b.cor : (atual.cor || '#e3262b'),
+    resumo: String(b.resumo ?? atual.resumo ?? '').trim(),
+    planos: JSON.stringify((b.planos ?? J(atual.planos, [])).map(String).filter(Boolean)),
+    chave: JSON.stringify((b.chave ?? J(atual.chave, [])).map(String).filter(Boolean)),
+    posturas: JSON.stringify(b.posturas ?? J(atual.posturas, {})),
+    lista: JSON.stringify(b.lista ?? J(atual.lista, {})),
+    lista_fonte: String(b.lista_fonte ?? atual.lista_fonte ?? '').trim(),
+    fonte: String(b.fonte ?? atual.fonte ?? '').trim(),
+    atualizado: hoje(),
+  });
+
+  function errosDeck(c, deckId) {
+    const erros = [];
+    if (!c.nome) erros.push('O deck precisa de um nome.');
+    const posturas = J(c.posturas, {});
+    if (!Object.keys(posturas).length) erros.push('Cadastre pelo menos uma postura.');
+    for (const [k, v] of Object.entries(posturas)) {
+      if (!/^[A-Z]$/.test(k) || !Array.isArray(v) || !String(v[0] || '').trim() || !/^#[0-9a-f]{6}$/i.test(v[1] || '')) erros.push(`Postura "${k}" inválida.`);
+    }
+    const lista = J(c.lista, {});
+    erros.push(...validarLista(lista));
+    // Os matchups já salvos continuam válidos com a nova lista?
+    if (deckId) {
+      for (const m of db.prepare('SELECT * FROM matchups WHERE deck_id=?').all(deckId).map(muParaJson)) {
+        for (const e of validarMatchup(m, lista)) erros.push(`${m.nome}: ${e}`);
+        if (!(m.postura in posturas)) erros.push(`${m.nome}: a postura "${m.postura}" não existe mais.`);
+      }
+    }
+    return erros;
+  }
+
+  app.post('/api/decks', exigir('editor'), (req, res) => {
+    const c = camposDeck(req.body || {});
+    const id = slug(req.body?.id || c.nome);
+    if (!id) return res.status(400).json({ erros: ['O deck precisa de um nome.'] });
+    if (db.prepare('SELECT 1 FROM decks WHERE id=?').get(id)) return res.status(409).json({ erros: ['Já existe um deck com esse nome.'] });
+    const erros = errosDeck(c);
+    if (erros.length) return res.status(400).json({ erros });
+    const ordem = db.prepare('SELECT COALESCE(MAX(ordem),0)+1 o FROM decks').get().o;
+    db.prepare(`INSERT INTO decks (id,nome,formato,cores,cor,resumo,planos,chave,posturas,lista,lista_fonte,fonte,atualizado,ordem)
+      VALUES (@id,@nome,@formato,@cores,@cor,@resumo,@planos,@chave,@posturas,@lista,@lista_fonte,@fonte,@atualizado,@ordem)`).run({ ...c, id, ordem });
+    res.status(201).json({ id });
+  });
+
+  app.put('/api/decks/:id', exigir('editor'), (req, res) => {
+    const atual = db.prepare('SELECT * FROM decks WHERE id=?').get(req.params.id);
+    if (!atual) return res.status(404).json({ erros: ['Deck não encontrado.'] });
+    const c = camposDeck(req.body || {}, atual);
+    const erros = errosDeck(c, atual.id);
+    if (erros.length) return res.status(400).json({ erros });
+    db.prepare(`UPDATE decks SET nome=@nome,formato=@formato,cores=@cores,cor=@cor,resumo=@resumo,planos=@planos,chave=@chave,
+      posturas=@posturas,lista=@lista,lista_fonte=@lista_fonte,fonte=@fonte,atualizado=@atualizado WHERE id=@id`).run({ ...c, id: atual.id });
+    res.json({ id: atual.id });
+  });
+
+  app.delete('/api/decks/:id', exigir('admin'), (req, res) => {
+    const r = db.prepare('DELETE FROM decks WHERE id=?').run(req.params.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Deck não encontrado.' });
+    res.json({ ok: true });
+  });
+
+  // ---------- Matchups ----------
+  function salvarMatchup(req, res, existente) {
+    const deck = db.prepare('SELECT * FROM decks WHERE id=?').get(req.params.id);
+    if (!deck) return res.status(404).json({ erros: ['Deck não encontrado.'] });
+    const b = req.body || {};
+    const m = {
+      nome: String(b.nome ?? '').trim(),
+      postura: String(b.postura ?? ''),
+      entram: (b.entram || []).map(s => String(s).trim()).filter(Boolean),
+      saem: (b.saem || []).map(s => String(s).trim()).filter(Boolean),
+      dicas: (b.dicas || []).map(s => String(s).trim()).filter(Boolean),
+    };
+    const erros = validarMatchup(m, J(deck.lista, {}));
+    if (!(m.postura in J(deck.posturas, {}))) erros.push('Escolha uma postura deste deck.');
+    if (erros.length) return res.status(400).json({ erros });
+    const vals = [m.nome, m.postura, JSON.stringify(m.entram), JSON.stringify(m.saem), JSON.stringify(m.dicas)];
+    let id;
+    if (existente) {
+      db.prepare('UPDATE matchups SET nome=?,postura=?,entram=?,saem=?,dicas=? WHERE id=?').run(...vals, existente.id);
+      id = existente.id;
+    } else {
+      const ordem = db.prepare('SELECT COALESCE(MAX(ordem),-1)+1 o FROM matchups WHERE deck_id=?').get(deck.id).o;
+      id = Number(db.prepare('INSERT INTO matchups (deck_id,nome,postura,entram,saem,dicas,ordem) VALUES (?,?,?,?,?,?,?)').run(deck.id, ...vals, ordem).lastInsertRowid);
+    }
+    db.prepare('UPDATE decks SET atualizado=? WHERE id=?').run(hoje(), deck.id);
+    res.status(existente ? 200 : 201).json({ id });
+  }
+  const acharMu = (req) => db.prepare('SELECT * FROM matchups WHERE id=? AND deck_id=?').get(req.params.mid, req.params.id);
+
+  app.post('/api/decks/:id/matchups', exigir('editor'), (req, res) => salvarMatchup(req, res, null));
+  app.put('/api/decks/:id/matchups/:mid', exigir('editor'), (req, res) => {
+    const mu = acharMu(req);
+    if (!mu) return res.status(404).json({ erros: ['Matchup não encontrado.'] });
+    salvarMatchup(req, res, mu);
+  });
+  app.delete('/api/decks/:id/matchups/:mid', exigir('editor'), (req, res) => {
+    const mu = acharMu(req);
+    if (!mu) return res.status(404).json({ erro: 'Matchup não encontrado.' });
+    db.prepare('DELETE FROM matchups WHERE id=?').run(mu.id);
+    db.prepare('UPDATE decks SET atualizado=? WHERE id=?').run(hoje(), req.params.id);
+    res.json({ ok: true });
+  });
+  app.put('/api/decks/:id/ordem', exigir('editor'), (req, res) => {
+    const ids = (req.body?.ids || []).map(Number);
+    const upd = db.prepare('UPDATE matchups SET ordem=? WHERE id=? AND deck_id=?');
+    db.transaction(() => ids.forEach((mid, i) => upd.run(i, mid, req.params.id)))();
+    res.json({ ok: true });
+  });
+
+  // ---------- Partidas (cada jogador vê só as suas) ----------
+  const partidaJson = (p) => ({ ...p, games: J(p.games, []) });
+  app.get('/api/partidas', exigir(), (req, res) => {
+    const rows = db.prepare(`SELECT p.*, d.nome deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+      WHERE p.user_id=? ORDER BY p.data DESC, p.id DESC LIMIT 500`).all(req.user.id);
+    res.json(rows.map(partidaJson));
+  });
+
+  function lerPartida(b) {
+    const erros = [];
+    const games = (Array.isArray(b.games) ? b.games : [])
+      .map(g => ({ inicio: g.inicio === 'draw' ? 'draw' : 'play', res: ['V', 'D', 'E'].includes(g.res) ? g.res : null }))
+      .filter(g => g.res);
+    if (!games.length || games.length > 3) erros.push('Registre de 1 a 3 games.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.data || '')) erros.push('Informe a data.');
+    const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
+    const deck_id = b.deck_id ? String(b.deck_id) : null;
+    if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
+    let matchup_id = b.matchup_id ? Number(b.matchup_id) : null;
+    let oponente = String(b.oponente || '').trim();
+    if (matchup_id) {
+      const mu = db.prepare('SELECT nome FROM matchups WHERE id=? AND deck_id=?').get(matchup_id, deck_id);
+      if (!mu) erros.push('O matchup não pertence a esse deck.');
+      else if (!oponente) oponente = mu.nome;
+    }
+    if (!oponente) erros.push('Informe o deck do oponente.');
+    return { erros, p: { data: b.data, evento: String(b.evento || '').trim(), tipo, deck_id, matchup_id, oponente, games: JSON.stringify(games), resultado: resultadoPartida(games), notas: String(b.notas || '').trim() } };
+  }
+
+  app.post('/api/partidas', exigir(), (req, res) => {
+    const { erros, p } = lerPartida(req.body || {});
+    if (erros.length) return res.status(400).json({ erros });
+    const r = db.prepare(`INSERT INTO partidas (user_id,data,evento,tipo,deck_id,matchup_id,oponente,games,resultado,notas)
+      VALUES (@user_id,@data,@evento,@tipo,@deck_id,@matchup_id,@oponente,@games,@resultado,@notas)`).run({ ...p, user_id: req.user.id });
+    res.status(201).json({ id: Number(r.lastInsertRowid) });
+  });
+  app.put('/api/partidas/:pid', exigir(), (req, res) => {
+    const { erros, p } = lerPartida(req.body || {});
+    if (erros.length) return res.status(400).json({ erros });
+    const r = db.prepare(`UPDATE partidas SET data=@data,evento=@evento,tipo=@tipo,deck_id=@deck_id,matchup_id=@matchup_id,oponente=@oponente,
+      games=@games,resultado=@resultado,notas=@notas WHERE id=@id AND user_id=@user_id`).run({ ...p, id: req.params.pid, user_id: req.user.id });
+    if (!r.changes) return res.status(404).json({ erros: ['Partida não encontrada.'] });
+    res.json({ ok: true });
+  });
+  app.delete('/api/partidas/:pid', exigir(), (req, res) => {
+    const r = db.prepare('DELETE FROM partidas WHERE id=? AND user_id=?').run(req.params.pid, req.user.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Partida não encontrada.' });
+    res.json({ ok: true });
+  });
+
+  // Estatísticas do jogador: por deck e, dentro de um deck, por matchup.
+  app.get('/api/estatisticas', exigir(), (req, res) => {
+    const soma = `SUM(resultado='V') v, SUM(resultado='D') d, SUM(resultado='E') e, COUNT(*) n`;
+    const geral = db.prepare(`SELECT ${soma} FROM partidas WHERE user_id=?`).get(req.user.id);
+    const porDeck = db.prepare(`SELECT p.deck_id, d.nome, ${soma} FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+      WHERE p.user_id=? GROUP BY p.deck_id ORDER BY n DESC`).all(req.user.id);
+    let porMatchup = [];
+    if (req.query.deck) {
+      porMatchup = db.prepare(`SELECT matchup_id, oponente, ${soma} FROM partidas WHERE user_id=? AND deck_id=?
+        GROUP BY COALESCE(matchup_id, 'x:' || lower(oponente)) ORDER BY n DESC`).all(req.user.id, String(req.query.deck));
+    }
+    res.json({ geral, porDeck, porMatchup });
+  });
+
+  app.use('/api', (_req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
+
+  // ---------- Front ----------
+  app.get('/saude', (_req, res) => res.json({ ok: true }));
+  app.use(express.static(path.join(raiz, 'public'), { index: 'index.html', maxAge: '1h' }));
+  app.use((_req, res) => res.sendFile(path.join(raiz, 'public', 'index.html')));
+
+  // Erros inesperados: resposta genérica, detalhe só no log.
+  app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ erro: 'JSON inválido.' });
+    console.error(err);
+    res.status(500).json({ erro: 'Erro inesperado no servidor.' });
+  });
+  return app;
+}

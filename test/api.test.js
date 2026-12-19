@@ -1,0 +1,138 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { criarApp } from '../src/app.js';
+import { garantirAdmin, hashSenha } from '../src/auth.js';
+import { abrirBanco, importarSeed } from '../src/db.js';
+
+let base, servidor, db;
+
+before(async () => {
+  db = abrirBanco(':memory:');
+  importarSeed(db);
+  garantirAdmin(db, { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('editor@teste.com','Editor',?,'editor')`).run(hashSenha('senha-editor-123'));
+  servidor = criarApp(db, { codigoCadastro: 'mulligans' }).listen(0);
+  await new Promise(r => servidor.once('listening', r));
+  base = `http://127.0.0.1:${servidor.address().port}`;
+});
+after(() => servidor.close());
+
+// Cliente simples que guarda o cookie de sessão.
+function cliente() {
+  let cookie = '';
+  return async (metodo, url, corpo) => {
+    const r = await fetch(base + url, {
+      method: metodo,
+      headers: { 'content-type': 'application/json', ...(cookie && { cookie }) },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    });
+    const sc = r.headers.get('set-cookie');
+    if (sc) cookie = sc.split(';')[0];
+    return { status: r.status, json: await r.json().catch(() => null) };
+  };
+}
+
+test('seed importou os quatro guias', async () => {
+  const c = cliente();
+  const r = await c('GET', '/api/decks');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.map(d => d.id), ['spy-walls', 'mono-red-madness', 'grixis-affinity', 'dimir-faeries']);
+  const g = await c('GET', '/api/decks/grixis-affinity');
+  assert.equal(g.json.matchups.length, 43);
+});
+
+test('cadastro exige o código do time', async () => {
+  const c = cliente();
+  assert.equal((await c('POST', '/api/cadastro', { email: 'a@a.com', nome: 'A', senha: '12345678', codigo: 'errado' })).status, 403);
+  const r = await c('POST', '/api/cadastro', { email: 'jogador@teste.com', nome: 'Jogador', senha: 'senha-jogador-1', codigo: 'mulligans' });
+  assert.equal(r.status, 201);
+  assert.equal(r.json.user.papel, 'jogador');
+  assert.equal((await c('POST', '/api/cadastro', { email: 'jogador@teste.com', nome: 'J', senha: 'senha-jogador-1', codigo: 'mulligans' })).status, 409);
+});
+
+test('login errado e certo', async () => {
+  const c = cliente();
+  assert.equal((await c('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'x' })).status, 401);
+  const r = await c('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  assert.equal(r.status, 200);
+  assert.equal((await c('GET', '/api/eu')).json.user.papel, 'admin');
+});
+
+test('pedidos que alteram dados precisam ser JSON', async () => {
+  const r = await fetch(base + '/api/entrar', { method: 'POST', body: 'email=a', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  assert.equal(r.status, 415);
+});
+
+test('jogador não edita guia; editor edita com validação', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  assert.equal((await j('POST', '/api/decks/spy-walls/matchups', { nome: 'X' })).status, 403);
+
+  const e = cliente();
+  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  const ruim = await e('POST', '/api/decks/spy-walls/matchups', { nome: 'Teste', postura: 'C', entram: ['+1 Swamp'], saem: [] });
+  assert.equal(ruim.status, 400);
+  assert.ok(ruim.json.erros.some(x => x.includes('iguais')));
+  const ok = await e('POST', '/api/decks/spy-walls/matchups', { nome: 'Teste', postura: 'C', entram: ['+1 Swamp'], saem: ['-1 Wall of Roots'], dicas: ['Dica'] });
+  assert.equal(ok.status, 201);
+  const d = (await e('GET', '/api/decks/spy-walls')).json;
+  assert.equal(d.matchups.at(-1).nome, 'Teste');
+  assert.equal((await e('DELETE', `/api/decks/spy-walls/matchups/${ok.json.id}`)).status, 200);
+});
+
+test('editar a lista não pode quebrar matchups existentes', async () => {
+  const e = cliente();
+  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  const d = (await e('GET', '/api/decks/spy-walls')).json;
+  const lista = structuredClone(d.lista);
+  lista.Sideboard = lista.Sideboard.filter(([, n]) => n !== 'Swamp');
+  lista.Sideboard.push([1, 'Mountain']);
+  const r = await e('PUT', '/api/decks/spy-walls', { lista });
+  assert.equal(r.status, 400);
+  assert.ok(r.json.erros.some(x => x.includes('Swamp')));
+});
+
+test('criar deck novo', async () => {
+  const e = cliente();
+  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  const r = await e('POST', '/api/decks', { nome: 'Deck Teste', posturas: { A: ['Agressor', '#e4002b'] }, lista: { Main: [[60, 'Mountain']], Sideboard: [[1, 'Pyroblast']] } });
+  assert.equal(r.status, 201);
+  assert.equal(r.json.id, 'deck-teste');
+});
+
+test('partidas: cada jogador vê só as suas, com estatísticas', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  const d = (await j('GET', '/api/decks/spy-walls')).json;
+  const elves = d.matchups.find(m => m.nome === 'Elves');
+  const p = await j('POST', '/api/partidas', { data: '2026-12-19', tipo: 'regular', deck_id: 'spy-walls', matchup_id: elves.id,
+    games: [{ inicio: 'play', res: 'V' }, { inicio: 'draw', res: 'D' }, { inicio: 'play', res: 'V' }] });
+  assert.equal(p.status, 201);
+  const ruim = await j('POST', '/api/partidas', { data: '2026-12-19', games: [] });
+  assert.equal(ruim.status, 400);
+
+  const lista = (await j('GET', '/api/partidas')).json;
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].resultado, 'V');
+  assert.equal(lista[0].oponente, 'Elves');
+  const st = (await j('GET', '/api/estatisticas?deck=spy-walls')).json;
+  assert.equal(st.geral.v, 1);
+  assert.equal(st.porMatchup[0].matchup_id, elves.id);
+
+  const a = cliente();
+  await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  assert.equal((await a('GET', '/api/partidas')).json.length, 0);
+  assert.equal((await a('DELETE', `/api/partidas/${p.json.id}`)).status, 404);
+});
+
+test('admin muda papel; jogador não vê usuários', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  assert.equal((await j('GET', '/api/usuarios')).status, 403);
+  const a = cliente();
+  await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  const us = (await a('GET', '/api/usuarios')).json;
+  const jog = us.find(u => u.email === 'jogador@teste.com');
+  assert.equal((await a('PUT', `/api/usuarios/${jog.id}`, { papel: 'editor' })).status, 200);
+  assert.equal((await j('GET', '/api/eu')).json.user.papel, 'editor');
+});

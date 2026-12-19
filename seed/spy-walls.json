@@ -1,0 +1,733 @@
+{
+ "id": "spy-walls",
+ "nome": "Spy Walls",
+ "formato": "Pauper",
+ "cores": "Golgari (preto e verde)",
+ "fonte": "The Mathematics of Spy Walls · Hypergeomancer (Metafy), tradução PT-BR",
+ "resumo": "Combo Golgari que usa paredes para gerar muita mana e criaturas que buscam terreno (landcyclers) para tirar todos os terrenos do grimório. Com o deck sem terrenos, Balustrade Spy tritura o grimório inteiro para o cemitério; o flashback de Dread Return reanima Lotleth Giant, que causa dano igual às criaturas no cemitério e mata de uma vez.",
+ "planos": [
+  "Combo determinístico: todos os terrenos fora do deck, Spy, Dread Return, Lotleth Giant.",
+  "Combo às cegas: Spy com um terreno ainda no deck, quando a janela vale o risco.",
+  "Midrange: landcyclers conjurados como criaturas, com Quirion Ranger e Nyxborn Hydra.",
+  "Hydra OTK: muita mana em uma Nyxborn Hydra com bestow para fechar o jogo."
+ ],
+ "chave": [
+  "Balustrade Spy",
+  "Lotleth Giant",
+  "Dread Return",
+  "Overgrown Battlement",
+  "Land Grant",
+  "Generous Ent",
+  "Sagu Wildling",
+  "Nyxborn Hydra"
+ ],
+ "posturas": {
+  "C": [
+   "Combo rápido",
+   "#e4002b"
+  ],
+  "P": [
+   "Combo protegido",
+   "#7b3fe4"
+  ],
+  "M": [
+   "Midrange",
+   "#12935a"
+  ],
+  "D": [
+   "Defender e travar",
+   "#1f6fd1"
+  ],
+  "X": [
+   "J1 combo · pós-side midrange",
+   "#e08a00"
+  ]
+ },
+ "matchups": [
+  {
+   "d": "Mono-Red Madness",
+   "p": "C",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+3 Accursed Marauder",
+    "+2 Vitu-Ghazi Inspector",
+    "+2 Scattershot Archer"
+   ],
+   "o": [
+    "-2 Nyxborn Hydra",
+    "-3 Quirion Ranger",
+    "-3 Mesmeric Fiend"
+   ],
+   "t": [
+    "Vá para o combo na primeira janela, mesmo às cegas, se não houver Relic em jogo.",
+    "Keep com Balustrade Spy e curva limpa; muitas mágicas de compra é ruim.",
+    "Eles matam suas criaturas primeiro: calcule sempre o dano máximo que podem causar."
+   ]
+  },
+  {
+   "d": "Elves",
+   "p": "C",
+   "i": [
+    "+2 Avenging Hunter",
+    "+1 Mesmeric Fiend",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-4 Masked Vandal"
+   ],
+   "t": [
+    "Corrida pura: keep com Balustrade Spy.",
+    "Não alimente Priest of Titania/Timberwatch Elf jogando seus Elfos à toa.",
+    "Mesmeric Fiend no T2 tira o Priest ou a mágica de compra. Pós-side, cuidado com Monstrous Emergence."
+   ]
+  },
+  {
+   "d": "Mono-Blue Terror",
+   "p": "M",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+3 Accursed Marauder"
+   ],
+   "o": [
+    "-4 Masked Vandal"
+   ],
+   "t": [
+    "Resolver mágicas de compra é a prioridade; use-as de isca para os counters.",
+    "Quirion Ranger desvira contra Sleep of the Dead; Generous Ent segura a mesa.",
+    "Na draw, cuidado com Force Spike/Spell Pierce em Land Grant e Roost Seek. Não traga o 5º terreno."
+   ]
+  },
+  {
+   "d": "Grixis Affinity",
+   "p": "C",
+   "i": [
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "Na play, Masked Vandal no T2 exila um terreno deles.",
+    "Contra Krark-Clan Shaman: gere toda a mana, deixe a ativação resolver, recoloque 2 criaturas baratas e faça o flashback.",
+    "Vandal na fase principal 1 e depois combate espreme a mana deles."
+   ]
+  },
+  {
+   "d": "Esper Affinity",
+   "p": "C",
+   "i": [
+    "+2 Vitu-Ghazi Inspector",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-1 Wall of Roots",
+    "-1 Gatecreeper Vine",
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "Presa fácil: monte o combo.",
+    "Dê chump em Myr Enforcer; Wall of Roots sem marcadores o bloqueia para sempre.",
+    "Vitu-Ghazi Inspector bloqueia os voadores."
+   ]
+  },
+  {
+   "d": "Monster Tron",
+   "p": "P",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+1 Mesmeric Fiend"
+   ],
+   "o": [
+    "-1 Quirion Ranger",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Com verde aberto, eles têm Crop Rotation + Bojuka Bog: só vá para o combo com Mesmeric Fiend.",
+    "Ordem: destrua os artefatos, olhe a mão com Fiend, depois Balustrade Spy.",
+    "Nyxborn Hydra é fraca aqui (Giant's Boulder)."
+   ]
+  },
+  {
+   "d": "Spy Walls (mirror)",
+   "p": "X",
+   "i": [
+    "+2 Avenging Hunter",
+    "+2 Faerie Macabre",
+    "+1 Mesmeric Fiend"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-1 Gatecreeper Vine"
+   ],
+   "t": [
+    "J1: combo o mais rápido possível. J2/J3: use o Spy no oponente (mill).",
+    "Nunca tire do deck seu 4º (ou 5º) terreno.",
+    "Faerie Macabre: primeiro no Lotleth Giant sendo reanimado. Fiend no T2 tira Spy ou Dread Return."
+   ]
+  },
+  {
+   "d": "Mono-Red Rally",
+   "p": "D",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+2 Vitu-Ghazi Inspector"
+   ],
+   "o": [
+    "-3 Mesmeric Fiend"
+   ],
+   "t": [
+    "Você é o controle: estabilize com paredes, mesa antes de compras nos T2–T3.",
+    "Não ataque antes do T7–T8; use Quirion Ranger para atacar e voltar a bloquear.",
+    "Evite deixar criaturas com 1 de resistência (End the Festivities)."
+   ]
+  },
+  {
+   "d": "Dimir Faeries",
+   "p": "M",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+1 Swamp",
+    "+2 Vitu-Ghazi Inspector",
+    "+2 Scattershot Archer",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-2 Masked Vandal",
+    "-3 Quirion Ranger",
+    "-1 Gatecreeper Vine",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Jogos longos: vigie o relógio.",
+    "Alcance segura os voadores; cuidado com Spellstutter Sprite.",
+    "Guarde Masked Vandal para Nihil Spellbomb, não para Baleful Strix. Jogo arrastado: junte Spies e vença por mill."
+   ]
+  },
+  {
+   "d": "Mono-White Weenie",
+   "p": "M",
+   "i": [
+    "+2 Scattershot Archer",
+    "+1 Flaring Pain",
+    "+1 Mesmeric Fiend"
+   ],
+   "o": [
+    "-4 Masked Vandal"
+   ],
+   "t": [
+    "Thraben Charm e Prismatic Strands param seus dois planos: olhe a mão com Fiend antes.",
+    "Lock de Strands: Fiend tira o Charm, Hydra força o Strands, depois combo.",
+    "Flaring Pain resolve o Strands (flashback com mana de Jaspera/Saruli)."
+   ]
+  },
+  {
+   "d": "Jund Wildfire",
+   "p": "M",
+   "i": [
+    "+1 Swamp",
+    "+1 Undergrowth Leopard",
+    "+2 Avenging Hunter"
+   ],
+   "o": [
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine",
+    "-1 Wall of Roots",
+    "-1 Mesmeric Fiend"
+   ],
+   "t": [
+    "Pré-side, segure o Swamp na mão; pós-side, jogue cedo e reponha com o 2º Swamp.",
+    "Na play, Vandal em terreno Bridge; na draw, guarde para Nihil Spellbomb.",
+    "Avenging Hunter fortalece o midrange; cuidado com Refurbished Familiar."
+   ]
+  },
+  {
+   "d": "Selesnya Bogles",
+   "p": "C",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+3 Accursed Marauder",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-2 Nyxborn Hydra",
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Monte o combo, mas conte as auras e vigie o clock.",
+    "Chump só quando a criatura ficar grande demais.",
+    "Pós-side: Accursed Marauder na criatura deles."
+   ]
+  },
+  {
+   "d": "Gruul Ramp",
+   "p": "M",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+2 Avenging Hunter"
+   ],
+   "o": [
+    "-1 Masked Vandal",
+    "-1 Mesmeric Fiend",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Combo é o plano principal; Nyxborn Hydra vira bloqueador gigante.",
+    "Perigo: criatura grande no T3 com edict todo turno.",
+    "Segure Avenging Hunter e jogue depois do deles para tomar a iniciativa."
+   ]
+  },
+  {
+   "d": "Dimir Control",
+   "p": "X",
+   "i": [
+    "+2 Avenging Hunter",
+    "+1 Undergrowth Leopard",
+    "+1 Swamp",
+    "+1 Mesmeric Fiend"
+   ],
+   "o": [
+    "-1 Wall of Roots",
+    "-1 Gatecreeper Vine",
+    "-3 Quirion Ranger"
+   ],
+   "t": [
+    "J1: combo rápido, é o jogo para ganhar.",
+    "J2/J3: midrange com Avenging Hunter e iniciativa.",
+    "Com Swamp deles em jogo, cuidado com Snuff Out ao ir para o combo."
+   ]
+  },
+  {
+   "d": "Mono-Blue Faeries",
+   "p": "M",
+   "i": [
+    "+2 Vitu-Ghazi Inspector",
+    "+2 Scattershot Archer"
+   ],
+   "o": [
+    "-1 Gatecreeper Vine",
+    "-1 Masked Vandal",
+    "-1 Wall of Roots",
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "Paredes seguram Ninjas, alcance segura Faeries.",
+    "Para bloquear e matar, escolha sempre a Faerie.",
+    "Cuidado com Spellstutter Sprite no early; combo só protegido ou com eles virados."
+   ]
+  },
+  {
+   "d": "Boros Metalcraft",
+   "p": "C",
+   "i": [
+    "+2 Vitu-Ghazi Inspector",
+    "+1 Undergrowth Leopard",
+    "+1 Flaring Pain"
+   ],
+   "o": [
+    "-1 Wall of Roots",
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine",
+    "-1 Mesmeric Fiend"
+   ],
+   "t": [
+    "Combo rápido; se não der, mude para midrange (landcyclers como criaturas).",
+    "Exile um terreno-artefato e passe de fase: tira a mana do Thraben Charm.",
+    "Flaring Pain contra Prismatic Strands; Inspector bloqueia os voadores."
+   ]
+  },
+  {
+   "d": "Golgari Gardens",
+   "p": "X",
+   "i": [
+    "+2 Avenging Hunter",
+    "+3 Accursed Marauder",
+    "+2 Faerie Macabre",
+    "+1 Undergrowth Leopard",
+    "+1 Swamp"
+   ],
+   "o": [
+    "-3 Mesmeric Fiend",
+    "-1 Wall of Roots",
+    "-3 Quirion Ranger",
+    "-1 Lotleth Giant",
+    "-1 Balustrade Spy"
+   ],
+   "t": [
+    "J1: combo super rápido. J2/J3: midrange com Avenging Hunter, atacando desde o começo.",
+    "Contra Crypt Rats: no máximo 2 atacantes + 1–2 paredes; reponha na 2ª fase principal.",
+    "Reanime peças maiores para atrair o Faerie Macabre deles. Paciência."
+   ]
+  },
+  {
+   "d": "Jeskai Ephemerate",
+   "p": "M",
+   "i": [
+    "+1 Swamp",
+    "+1 Mesmeric Fiend",
+    "+2 Avenging Hunter",
+    "+2 Faerie Macabre"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-1 Gatecreeper Vine",
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "Há um cronômetro: ganhe antes do loop de counterspell.",
+    "Navegue em volta de Lightning Bolt, Skred, counters e Thraben Charm.",
+    "Pós-side: midrange com Avenging Hunter; Faerie Macabre quebra o loop."
+   ]
+  },
+  {
+   "d": "Gruul Storm",
+   "p": "C",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+3 Accursed Marauder",
+    "+2 Faerie Macabre"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-2 Nyxborn Hydra"
+   ],
+   "t": [
+    "Corrida pura: keep rápido com Spy ou mágica de compra.",
+    "Accursed Marauder antes de Fiend; mire nos redutores de custo.",
+    "Faerie Macabre na primeira carta de flashback que descartarem."
+   ]
+  },
+  {
+   "d": "Azorius Familiars",
+   "p": "P",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+2 Avenging Hunter",
+    "+2 Faerie Macabre"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Vá para o combo cedo, antes do lock de counterspell.",
+    "Combo protegido por Mesmeric Fiend.",
+    "Foil gratuito anula Land Grant/Roost Seek desde o T1. Hydra sobrecarrega o Thraben Charm."
+   ]
+  },
+  {
+   "d": "Rakdos Madness",
+   "p": "C",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+1 Undergrowth Leopard",
+    "+2 Vitu-Ghazi Inspector"
+   ],
+   "o": [
+    "-1 Masked Vandal",
+    "-1 Quirion Ranger",
+    "-2 Nyxborn Hydra"
+   ],
+   "t": [
+    "Mais lentos: dá tempo de montar o combo.",
+    "Ganho de vida deles não importa; um Giant basta.",
+    "J1: Hydra 2/3 ou 3/4 para bloquear voadores. Pós-side, cuidado com Dark Withering, Macabre e Nihil."
+   ]
+  },
+  {
+   "d": "Esper Ephemerate",
+   "p": "P",
+   "i": [
+    "+2 Avenging Hunter",
+    "+2 Faerie Macabre",
+    "+1 Undergrowth Leopard",
+    "+1 Swamp"
+   ],
+   "o": [
+    "-1 Wall of Roots",
+    "-1 Gatecreeper Vine",
+    "-3 Quirion Ranger",
+    "-1 Nyxborn Hydra"
+   ],
+   "t": [
+    "Combo protegido por Fiend, ou midrange.",
+    "Terreno-artefato aberto sozinho: exile com Vandal e passe de fase.",
+    "Não desperdice Fiends: só antes de Spy, Hunter ou mágica de compra."
+   ]
+  },
+  {
+   "d": "Simic Fog",
+   "p": "C",
+   "i": [
+    "+2 Avenging Hunter",
+    "+1 Flaring Pain",
+    "+1 Undergrowth Leopard",
+    "+1 Swamp",
+    "+1 Mesmeric Fiend"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine"
+   ],
+   "t": [
+    "Combo funciona: o dano não é de combate.",
+    "Arcane Denial: compre as cartas só se precisar (evita o mill deles).",
+    "Flaring Pain no seu turno antes do ataque final. Hydra no Undergrowth Leopard (vigilância) contra Tangle."
+   ]
+  },
+  {
+   "d": "Altar Tron",
+   "p": "C",
+   "i": [
+    "+2 Avenging Hunter",
+    "+2 Faerie Macabre",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-2 Nyxborn Hydra",
+    "-1 Wall of Roots",
+    "-1 Gatecreeper Vine",
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "J1: combo ou Hydra grande atacando rápido.",
+    "Masked Vandal acerta Prism, Ornament, Ashnod's Altar, Golem Foundry, Myr Retriever.",
+    "Pós-side: conjure as mágicas-chave cedo (Pilfer). Macabre nos dois Myr Retriever assim que estiverem no cemitério."
+   ]
+  },
+  {
+   "d": "Mono-Black Sacrifice",
+   "p": "C",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+2 Faerie Macabre"
+   ],
+   "o": [
+    "-3 Masked Vandal"
+   ],
+   "t": [
+    "Combo o mais rápido possível; não conte com beatdown.",
+    "Nyxborn Hydra fica como plano de late game.",
+    "Faerie Macabre contra Rotten Reunion."
+   ]
+  },
+  {
+   "d": "Izzet Skred",
+   "p": "M",
+   "i": [
+    "+2 Avenging Hunter",
+    "+1 Swamp",
+    "+3 Accursed Marauder"
+   ],
+   "o": [
+    "-4 Masked Vandal",
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine"
+   ],
+   "t": [
+    "Nyxborn Hydra fora do alcance de Bolt e Skred ganha o jogo.",
+    "Com 3 manas abertas, cuidado com Breath Weapon: não exponha muitas X/2.",
+    "Dispute o monarca: Avenging Hunter e Accursed Marauder."
+   ]
+  },
+  {
+   "d": "Dimir Terror",
+   "p": "M",
+   "i": [
+    "+2 Accursed Marauder",
+    "+2 Avenging Hunter"
+   ],
+   "o": [
+    "-1 Masked Vandal",
+    "-1 Quirion Ranger",
+    "-1 Gatecreeper Vine",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Arraste para o late game; o removal deles é limitado.",
+    "Se matarem o Mesmeric Fiend, a carta volta para eles.",
+    "Ent e Sagu bloqueiam o Snacker; Hunter ganha com iniciativa."
+   ]
+  },
+  {
+   "d": "Gruul Ponza",
+   "p": "D",
+   "i": [
+    "+1 Undergrowth Leopard",
+    "+2 Avenging Hunter"
+   ],
+   "o": [
+    "-1 Masked Vandal",
+    "-1 Mesmeric Fiend",
+    "-1 Wall of Roots"
+   ],
+   "t": [
+    "Segure o Swamp; Quirion Ranger devolve o Forest contra destruição de terrenos.",
+    "A mana vem das criaturas: keep com Quirion, Wall of Roots ou Battlement.",
+    "Bloqueador com 7+ de resistência segura tudo. Hunter só depois do deles."
+   ]
+  },
+  {
+   "d": "Infect",
+   "p": "D",
+   "i": [
+    "+3 Accursed Marauder"
+   ],
+   "o": [
+    "-3 Mesmeric Fiend"
+   ],
+   "t": [
+    "Eles são mais rápidos: desacelere enquanto vai para o combo.",
+    "Depois do T3, bloqueie sempre; cuidado com truques de combate.",
+    "Accursed Marauder ignora hexproof; Vandal no Rancor."
+   ]
+  },
+  {
+   "d": "Mono-White Heroic",
+   "p": "C",
+   "i": [
+    "+1 Mesmeric Fiend",
+    "+3 Accursed Marauder",
+    "+1 Undergrowth Leopard"
+   ],
+   "o": [
+    "-2 Nyxborn Hydra",
+    "-1 Masked Vandal",
+    "-1 Wall of Roots",
+    "-1 Quirion Ranger"
+   ],
+   "t": [
+    "Combo rápido; chump uma criatura por turno.",
+    "Masked Vandal nas auras (Ethereal Armor).",
+    "J1: Hydra 0/1 só para chump. Pós-side: Fiend no T2–T3 (Faerie Macabre)."
+   ]
+  }
+ ],
+ "lista": {
+  "Criaturas": [
+   [
+    4,
+    "Balustrade Spy"
+   ],
+   [
+    3,
+    "Gatecreeper Vine"
+   ],
+   [
+    4,
+    "Generous Ent"
+   ],
+   [
+    2,
+    "Jaspera Sentinel"
+   ],
+   [
+    2,
+    "Lotleth Giant"
+   ],
+   [
+    4,
+    "Masked Vandal"
+   ],
+   [
+    3,
+    "Mesmeric Fiend"
+   ],
+   [
+    2,
+    "Nyxborn Hydra"
+   ],
+   [
+    4,
+    "Overgrown Battlement"
+   ],
+   [
+    3,
+    "Quirion Ranger"
+   ],
+   [
+    4,
+    "Sagu Wildling"
+   ],
+   [
+    4,
+    "Saruli Caretaker"
+   ],
+   [
+    3,
+    "Wall of Roots"
+   ]
+  ],
+  "Mágicas": [
+   [
+    2,
+    "Dread Return"
+   ],
+   [
+    4,
+    "Land Grant"
+   ],
+   [
+    4,
+    "Lead the Stampede"
+   ],
+   [
+    4,
+    "Winding Way"
+   ]
+  ],
+  "Terrenos": [
+   [
+    3,
+    "Forest"
+   ],
+   [
+    1,
+    "Swamp"
+   ]
+  ],
+  "Sideboard": [
+   [
+    3,
+    "Accursed Marauder"
+   ],
+   [
+    2,
+    "Avenging Hunter"
+   ],
+   [
+    2,
+    "Faerie Macabre"
+   ],
+   [
+    1,
+    "Flaring Pain"
+   ],
+   [
+    1,
+    "Mesmeric Fiend"
+   ],
+   [
+    2,
+    "Scattershot Archer"
+   ],
+   [
+    1,
+    "Swamp"
+   ],
+   [
+    1,
+    "Undergrowth Leopard"
+   ],
+   [
+    2,
+    "Vitu-Ghazi Inspector"
+   ]
+  ]
+ },
+ "lista_fonte": "Decklist de referência do guia (Moxfield: moxfield.com/decks/7Dn4cxkFiUKlHS3d3kTIEw)",
+ "atualizado": "19/12/2026",
+ "cor": "#12935a"
+}

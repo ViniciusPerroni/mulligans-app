@@ -1,0 +1,920 @@
+{
+ "id": "grixis-affinity",
+ "nome": "Grixis Affinity",
+ "formato": "Pauper",
+ "cores": "Grixis (azul, preto e vermelho)",
+ "atualizado": "19/12/2026",
+ "fonte": "Sideboard Guide V.4 · LuffyDoChapeuDePalha, 20/03/2026 (resumo)",
+ "resumo": "Midrange de artefatos: terrenos-artefato e artefatos baratos reduzem o custo das mágicas com afinidade, como Myr Enforcer e Thoughtcast. O deck gera muita vantagem de cartas com Thoughtcast, Ichor Wellspring e Reckoner's Bargain, e alterna entre agressor e controle conforme o matchup.",
+ "planos": [
+  "Agressor: várias criaturas cedo (Myr Enforcer, Utrom Monitor, Refurbished Familiar), finalizando com Galvanic Blast e Black Mage's Rod.",
+  "Controle: Krark-Clan Shaman + Toxin Analysis limpa qualquer mesa, e Makeshift Munitions controla criaturas pequenas.",
+  "Valor: Blood Fountain, Refurbished Familiar e as compras geram 2 por 1 até superar o oponente.",
+  "Ganho de vida com Reckoner's Bargain para estabilizar contra burn."
+ ],
+ "chave": [
+  "Myr Enforcer",
+  "Thoughtcast",
+  "Reckoner's Bargain",
+  "Krark-Clan Shaman",
+  "Toxin Analysis",
+  "Galvanic Blast",
+  "Black Mage's Rod",
+  "Makeshift Munitions"
+ ],
+ "posturas": {
+  "A": [
+   "Agressor",
+   "#e4002b"
+  ],
+  "K": [
+   "Controle",
+   "#1f6fd1"
+  ],
+  "V": [
+   "Ganhar no valor",
+   "#12935a"
+  ],
+  "T": [
+   "Segurar e depois pressionar",
+   "#e08a00"
+  ],
+  "M": [
+   "Mirror: agressor ou reativo",
+   "#7b3fe4"
+  ]
+ },
+ "lista": {
+  "Criaturas": [
+   [
+    4,
+    "Myr Enforcer"
+   ],
+   [
+    4,
+    "Refurbished Familiar"
+   ],
+   [
+    3,
+    "Krark-Clan Shaman"
+   ],
+   [
+    2,
+    "Utrom Monitor"
+   ]
+  ],
+  "Artefatos": [
+   [
+    4,
+    "Ichor Wellspring"
+   ],
+   [
+    2,
+    "Blood Fountain"
+   ],
+   [
+    2,
+    "Nihil Spellbomb"
+   ],
+   [
+    2,
+    "Sewer-veillance Cam"
+   ],
+   [
+    2,
+    "Black Mage's Rod"
+   ],
+   [
+    1,
+    "Makeshift Munitions"
+   ]
+  ],
+  "Mágicas": [
+   [
+    4,
+    "Galvanic Blast"
+   ],
+   [
+    4,
+    "Thoughtcast"
+   ],
+   [
+    4,
+    "Reckoner's Bargain"
+   ],
+   [
+    3,
+    "Toxin Analysis"
+   ]
+  ],
+  "Terrenos": [
+   [
+    4,
+    "Great Furnace"
+   ],
+   [
+    3,
+    "Vault of Whispers"
+   ],
+   [
+    2,
+    "Seat of the Synod"
+   ],
+   [
+    4,
+    "Drossforge Bridge"
+   ],
+   [
+    4,
+    "Mistvault Bridge"
+   ],
+   [
+    2,
+    "Silverbluff Bridge"
+   ]
+  ],
+  "Sideboard": [
+   [
+    4,
+    "Hydroblast"
+   ],
+   [
+    2,
+    "Blue Elemental Blast"
+   ],
+   [
+    4,
+    "Pyroblast"
+   ],
+   [
+    1,
+    "Red Elemental Blast"
+   ],
+   [
+    2,
+    "Extract a Confession"
+   ],
+   [
+    1,
+    "Unexpected Fangs"
+   ],
+   [
+    1,
+    "Krark-Clan Shaman"
+   ]
+  ]
+ },
+ "lista_fonte": "Lista do guia (1º lugar no Pauper Challenge de 15/03/2026, MTGGoldfish)",
+ "matchups": [
+  {
+   "d": "UB Faerie (lista tradicional)",
+   "p": "V",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Gere mais vantagem de cartas que eles e jogue quando estiverem sem mana para interagir.",
+    "Não deixe Murmuring Mystic ficar em jogo: anule com Pyroblast ou use dois Galvanic Blast.",
+    "Mate a Faerie Seer no T1 para evitar Ninja of the Deep Hours no T2. Makeshift Munitions resolvida cedo ganha sozinha."
+   ]
+  },
+  {
+   "d": "UB Faerie (Barff / Sneaky Snacker)",
+   "p": "V",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Mesmo side da lista tradicional, mas eles vêm mais agressivos com Sneaky Snacker.",
+    "As cartas caras deles abrem brechas no início: aproveite para pressionar cedo.",
+    "Cuidado com Spellstutter Sprite e Murmuring Mystic."
+   ]
+  },
+  {
+   "d": "UB Terror",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis",
+    "-1 Galvanic Blast"
+   ],
+   "t": [
+    "Nihil Spellbomb cedo para segurar Sneaky Snacker; não troque recursos com ele sem a bomba em jogo.",
+    "Baixe criaturas rápido; Black Mage's Rod finaliza, já que eles perdem vida com Snuff Out.",
+    "Pyroblast: Tolarian Terror cedo, Lórien Revealed, Counterspell, Murmuring Mystic."
+   ]
+  },
+  {
+   "d": "UR Control",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+3 Hydroblast",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-4 Galvanic Blast",
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Você é o agressor: desenvolva artefatos e criaturas cedo antes dos Murmuring Mystic.",
+    "Guarde criaturas para retomar o Monarca (eles tentam no T4); cuidado com Spell Pierce.",
+    "Pós-side, proteja a base de mana de Gorilla Shaman e Cast Into the Fire."
+   ]
+  },
+  {
+   "d": "UR Faerie",
+   "p": "V",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+3 Hydroblast"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis",
+    "-2 Nihil Spellbomb"
+   ],
+   "t": [
+    "Vença no card advantage: Blood Fountain e Refurbished Familiar geram 2 por 1.",
+    "Skred é a remoção principal deles: baixe várias criaturas cedo. Utrom Monitor bloqueia bem as fadas.",
+    "Pós-side, cuidado com Gorilla Shaman e Cast Into the Fire. Pyroblast: Counterspell, Lórien Revealed, Spellstutter Sprite."
+   ]
+  },
+  {
+   "d": "MonoU Terror",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-4 Galvanic Blast",
+    "-1 Makeshift Munitions",
+    "-2 Black Mage's Rod"
+   ],
+   "t": [
+    "Artefatos cedo, de preferência Nihil Spellbomb; Reckoner's Bargain no fim do turno abre brechas.",
+    "J1 eles só têm Spell Pierce de 1 mana; pós-side jogue com counter de reserva (Dispel, Hydroblast, Annul).",
+    "Sewer-veillance Cam desvira contra Sleep of the Dead. Anule criaturas 5/5, Murmuring Mystic, Counterspell e Lórien."
+   ]
+  },
+  {
+   "d": "MonoU Faerie",
+   "p": "K",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-3 Toxin Analysis",
+    "-1 Krark-Clan Shaman",
+    "-1 Nihil Spellbomb"
+   ],
+   "t": [
+    "Mate a fada de T1 e jogue as mágicas baratas cedo para fugir da Spellstutter Sprite.",
+    "Não deixe Ninjas atacarem: Utrom Monitor e Myr Enforcer bloqueiam com segurança (cuidado com Brinebarrow Intruder).",
+    "Makeshift Munitions é a melhor carta; aja no turno deles para abrir janelas no seu."
+   ]
+  },
+  {
+   "d": "Jeskai Ephemerate",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+1 Hydroblast"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Seja agressivo: Skred só vira ameaça lá pelo T4.",
+    "Tenha Nihil Spellbomb pronta para o Archaeomancer.",
+    "Pyroblast: Mulldrifter, Lórien, Archaeomancer, Mystic, Kenku e Counterspell. Bargain aberto contra Cleansing Wildfire."
+   ]
+  },
+  {
+   "d": "UW Familiar",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Baixe o máximo de criaturas e anule Mulldrifter e Lórien Revealed para atrasar o Dust to Dust.",
+    "Mate o Sunscape Familiar cedo; deixe Reckoner's Bargain aberto contra destruição de terrenos.",
+    "Bargain em resposta ao Snap faz ele perder o alvo. Guarde a Spellbomb para o Archaeomancer."
+   ]
+  },
+  {
+   "d": "UW Tireless Tribe",
+   "p": "K",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+1 Krark-Clan Shaman"
+   ],
+   "o": [
+    "-3 Toxin Analysis",
+    "-2 Black Mage's Rod",
+    "-1 Nihil Spellbomb"
+   ],
+   "t": [
+    "Controle enquanto pressiona; eles têm poucos bloqueadores.",
+    "Ative Krark-Clan Shaman para forçá-los a descartar para salvar o Tireless Tribe.",
+    "Galvanic Blast depois que o Inside Out resolver (resistência vira 1). Pyroblast no Inside Out e nos counters."
+   ]
+  },
+  {
+   "d": "UG Petitioners",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast",
+    "+1 Krark-Clan Shaman"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-3 Toxin Analysis",
+    "-1 Sewer-veillance Cam"
+   ],
+   "t": [
+    "Não deixe 4 ou mais Persistent Petitioners em jogo: mate criaturas e limpe com o Shaman.",
+    "Changelings contam para Spellstutter Sprite; cuidado com Masked Vandal nos seus terrenos.",
+    "Não estoure a Nihil Spellbomb sem motivo (Gnaw to the Bone)."
+   ]
+  },
+  {
+   "d": "UG Turbo Fog",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Corte o fluxo de cartas para os Fogs acabarem; Refurbished Familiar ataca a mão.",
+    "Não ataque com tudo (Tangle); divida o dano e mantenha criaturas desviradas.",
+    "Black Mage's Rod causa dano sem combate. Spellbomb em resposta ao Stream of Thought."
+   ]
+  },
+  {
+   "d": "BG Turbo Fog",
+   "p": "A",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Pyroblast"
+   ],
+   "o": [
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Refurbished Familiar esvazia a mão; leve a vida deles ao alcance de Galvanic Blast e Munitions.",
+    "Rod + mágicas causam dano sem combate; guarde criaturas na mão contra Crypt Rats.",
+    "Evite sequências longas de mágicas (Weather the Storm). Pyroblast no Stream of Thought."
+   ]
+  },
+  {
+   "d": "BG/R Gardens",
+   "p": "A",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+1 Extract a Confession"
+   ],
+   "o": [
+    "-2 Toxin Analysis"
+   ],
+   "t": [
+    "Agressor, mas não baixe criaturas isoladas: encha a mesa de uma vez.",
+    "Desenvolva entre T3 e T4 contra Thorn of the Black Rose; jogue em volta de Troublemaker Ouphe.",
+    "Campfire tira eles do letal; não baixe Makeshift Munitions cedo demais."
+   ]
+  },
+  {
+   "d": "MonoB Sacrifice",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Nihil Spellbomb"
+   ],
+   "t": [
+    "Resolva Krark-Clan Shaman e limpe a mesa; Extract a Confession no Carrion Feeder que sobrar.",
+    "Tenha Toxin Analysis para o Shaman derrubar Carrion Feeder.",
+    "Cuidado com Perigee Beckoner e Nested Shambler + Supernatural Stamina; não mate criaturas no turno deles (Bone Picker)."
+   ]
+  },
+  {
+   "d": "MonoB Burn",
+   "p": "A",
+   "i": [
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "Seja agressivo e ganhe vida com Toxin Analysis, Bargain e Unexpected Fangs.",
+    "Contra Soul Reap, mantenha uma mágica de sacrifício aberta para ele perder o alvo."
+   ]
+  },
+  {
+   "d": "MonoR Rally",
+   "p": "K",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+1 Krark-Clan Shaman",
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-2 Nihil Spellbomb",
+    "-2 Black Mage's Rod",
+    "-2 Sewer-veillance Cam",
+    "-1 Makeshift Munitions",
+    "-1 Ichor Wellspring"
+   ],
+   "t": [
+    "Postura conservadora: deixe 1–2 manas abertas para Hydroblast ou Bargain.",
+    "Baixe o Shaman com 2–3 criaturas deles em jogo e ative no início do combate.",
+    "Vida baixa: sacrifique Myr Enforcer no Reckoner's Bargain na hora."
+   ]
+  },
+  {
+   "d": "MonoR Madness",
+   "p": "T",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-2 Sewer-veillance Cam",
+    "-1 Makeshift Munitions",
+    "-1 Ichor Wellspring",
+    "-1 Toxin Analysis"
+   ],
+   "t": [
+    "Ganhe tempo no início, depois pressione.",
+    "Galvanic Blast vai em Guttersnipe e Kessig Flamebreather, não em Epicure ou Snacker.",
+    "Anule Grab the Prize, Highway Robbery e Sazacap's Brew; guarde a Nihil Spellbomb para os Snackers."
+   ]
+  },
+  {
+   "d": "Rakdos Burn",
+   "p": "A",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-2 Black Mage's Rod",
+    "-1 Sewer-veillance Cam",
+    "-1 Ichor Wellspring"
+   ],
+   "t": [
+    "Agressivo, guardando anulações para as compras deles.",
+    "Com 10 ou menos de vida, Bargain num Myr Enforcer; não fique a 3 só com Blue Elemental Blast (Alms of the Vein).",
+    "Unexpected Fangs no Myr Enforcer é vantagem enorme. Spellbomb exila Faithless Looting e Snacker."
+   ]
+  },
+  {
+   "d": "MonoR Kiln Fiend",
+   "p": "K",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-2 Nihil Spellbomb",
+    "-2 Toxin Analysis",
+    "-1 Sewer-veillance Cam",
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "Controle: nenhuma criatura deles pode ficar em jogo.",
+    "Remova assim que entrar, nunca no ataque (proteções viram bônus de poder).",
+    "Galvanic Blast com eles sem mana; Extract a Confession passa por proteção."
+   ]
+  },
+  {
+   "d": "MonoR Storm",
+   "p": "K",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+1 Krark-Clan Shaman"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-2 Nihil Spellbomb",
+    "-1 Makeshift Munitions",
+    "-1 Sewer-veillance Cam",
+    "-1 Toxin Analysis"
+   ],
+   "t": [
+    "Mate as criaturas assim que entrarem (Galvanic Blast, Shaman).",
+    "Guarde Blue Elemental Blast para as mágicas de compra.",
+    "Toxin Analysis fica por causa de Seize the Storm."
+   ]
+  },
+  {
+   "d": "Elves",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Sewer-veillance Cam"
+   ],
+   "t": [
+    "Ache o Krark-Clan Shaman o quanto antes.",
+    "Mate Timberwatch Elf na hora e depois Priest of Titania; Hydra e Avenging Hunter pedem Shaman + Toxin.",
+    "Não baixe os terrenos vermelhos primeiro e guarde a Nihil Spellbomb (Masked Vandal)."
+   ]
+  },
+  {
+   "d": "Walls Combo / Cascade",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "Ache o Shaman rápido; tenha remoção extra contra Tamiyo's Safekeeping.",
+    "Galvanic Blast em Axebane Guardian e Overgrown Battlement.",
+    "Spellbomb em resposta a Drift of Phantasms ou Reaping the Graves; Cam vira uma barreira-chave."
+   ]
+  },
+  {
+   "d": "Spy Walls",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "Shaman deixa eles sem as 3 criaturas para Dread Return.",
+    "Ative o Shaman quando tiverem 6+ manas; o Spy voa e escapa.",
+    "Guarde voadores para disputar a iniciativa (Avenging Hunter)."
+   ]
+  },
+  {
+   "d": "GW Auras",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "Controle: arraste o jogo até montar Shaman + Toxin Analysis.",
+    "Sacrifique o Shaman em resposta a Ancestral Mask ou Ethereal Armor, ou no fim do turno deles.",
+    "Toxin no bloqueio falha contra first strike."
+   ]
+  },
+  {
+   "d": "Slivers",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Sewer-veillance Cam"
+   ],
+   "t": [
+    "Controle puro: ache o Shaman e estabilize antes de pensar em vencer.",
+    "Winged Sliver é prioridade máxima (com voar, o Shaman não mata).",
+    "Cuidado com Prismatic Strands e Masked Vandal nos seus terrenos."
+   ]
+  },
+  {
+   "d": "RG Eldrazi / Ponza",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-1 Makeshift Munitions"
+   ],
+   "t": [
+    "J1 é favorável; pós-side mantenha mãos com mais terrenos.",
+    "Criaturas cedo contra Avenging Hunter; Cam vira criaturas para roubar a iniciativa.",
+    "Galvanic Blast no Sagu Wildling; Shaman + Toxin é o plano principal."
+   ]
+  },
+  {
+   "d": "White Weenie",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Black Mage's Rod"
+   ],
+   "t": [
+    "Sobrevivência agressiva: bata enquanto controla o que dá.",
+    "Criaturas cedo atraem Dust to Dust e Revoke Existence para longe dos terrenos.",
+    "Não baixe Munitions sem usar no mesmo turno (Thraben Charm); segure o flashback do Battle Screech."
+   ]
+  },
+  {
+   "d": "White Heroic",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Nihil Spellbomb"
+   ],
+   "t": [
+    "Pressione cedo; se a criatura deles ganhar lifelink, bloqueie e sacrifique antes do dano.",
+    "Black Mage's Rod mantém o dano enquanto você sacrifica.",
+    "Se não ganhar na corrida, cave por Extract a Confession."
+   ]
+  },
+  {
+   "d": "Boros / Mardu Synthesizer",
+   "p": "A",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Agressor: eles acompanham nosso card advantage.",
+    "Hydroblast prioritário no Experimental Synthesizer.",
+    "Guarde Blue Blast ou Bargain para sair do letal de burn."
+   ]
+  },
+  {
+   "d": "Boros Bully",
+   "p": "A",
+   "i": [
+    "+4 Hydroblast",
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Agressor com vários Myr Enforcer; se falhar, Munitions controla o céu.",
+    "Nihil Spellbomb exila Faithless Looting, Prismatic Strands ou Battle Screech.",
+    "Hydroblast para Gorilla Shaman; Bargain no terreno alvo de Dust to Dust."
+   ]
+  },
+  {
+   "d": "BW Refurbished / Ephemerate",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Toxin Analysis"
+   ],
+   "t": [
+    "Agressor: o late game deles (Goliath Paladin, Kor Skyfisher + Omen) é superior.",
+    "Remoções no Refurbished Familiar deles; encha a mesa contra Tithing Blade.",
+    "Utrom Monitor segura o ar; Cam vira o Goliath Paladin para roubar a iniciativa."
+   ]
+  },
+  {
+   "d": "Caw Gates",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Agressividade máxima com Myr Enforcer e Refurbished Familiar.",
+    "Makeshift Munitions é a melhor carta; Bargain no terreno alvo de Dust to Dust.",
+    "Black Mage's Rod drena enquanto você bloqueia e sacrifica."
+   ]
+  },
+  {
+   "d": "Altar Tron",
+   "p": "K",
+   "i": [
+    "+1 Krark-Clan Shaman",
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Use a Nihil Spellbomb quando houver 2+ Myr Retriever no loop.",
+    "Guarde uma Spellbomb para a ativação da Blood Fountain deles.",
+    "Shaman limpa fichas de Golem e pode ser sacrificado para matar Pactdoll Terror."
+   ]
+  },
+  {
+   "d": "Flicker Tron",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Mãos com criaturas para causar dano cedo; finalize com Rod e Galvanic Blast.",
+    "Nihil Spellbomb só quando tentarem o loop com Ghostly Flicker ou Ephemerate.",
+    "Pyroblast em Mulldrifter, Lórien e no Ghostly Flicker na Mnemonic Wall; Bargain aberto contra Rolling Thunder."
+   ]
+  },
+  {
+   "d": "Cascade Tron",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Nihil Spellbomb"
+   ],
+   "t": [
+    "Pinnacle Kill-Ship mudou o jogo: agora você é o agressor.",
+    "Encha a mesa cedo e finalize com Rod e Galvanic Blast.",
+    "Cam vira bloqueadores; Shaman + Toxin limpa o resto."
+   ]
+  },
+  {
+   "d": "Poison Storm",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+1 Red Elemental Blast"
+   ],
+   "o": [
+    "-2 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Agressividade e Refurbished Familiar na mão deles.",
+    "Sem veneno, anule Prologue to Phyresis/Infectious Inquiry; depois, só as compras grandes.",
+    "Evite muitas mágicas num turno (Weather the Storm)."
+   ]
+  },
+  {
+   "d": "Dredge",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession"
+   ],
+   "o": [
+    "-2 Sewer-veillance Cam"
+   ],
+   "t": [
+    "Ataque sem medo enquanto cava por Nihil Spellbomb.",
+    "Vida sempre acima do número de criaturas no cemitério deles (Lotleth Giant); mesa deles com menos de 3 criaturas.",
+    "Extract a Confession na criatura reanimada por Exhume. Pós-side vêm Ancient Grudge e Masked Vandal."
+   ]
+  },
+  {
+   "d": "BG Food Combo",
+   "p": "A",
+   "i": [
+    "+1 Unexpected Fangs"
+   ],
+   "o": [
+    "-1 Toxin Analysis"
+   ],
+   "t": [
+    "Agressividade máxima antes do motor com Ashnod's Altar.",
+    "Spellbomb no Cauldron Familiar só quando eles não tiverem Food.",
+    "Galvanic Blast basta para Writhing Chrysalis."
+   ]
+  },
+  {
+   "d": "Cycling Storm",
+   "p": "A",
+   "i": [
+    "+3 Pyroblast"
+   ],
+   "o": [
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Ache a Nihil Spellbomb rápido, com mulligans agressivos se preciso.",
+    "Estoure a bomba no seu turno com 5–6 criaturas no cemitério deles (Siege Smash).",
+    "Pyroblast em Repository Skaab ou Mystical Teachings."
+   ]
+  },
+  {
+   "d": "Goblins Combo",
+   "p": "K",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Blue Elemental Blast",
+    "+1 Krark-Clan Shaman"
+   ],
+   "o": [
+    "-2 Black Mage's Rod",
+    "-3 Toxin Analysis",
+    "-2 Sewer-veillance Cam"
+   ],
+   "t": [
+    "Controle: impeça o loop e só depois vença com Myr Enforcer.",
+    "Shaman quando o Putrid Goblin voltar pelo persist limpa Goblin e Skirk Prospector.",
+    "Blue Blast no First Day of Class; Makeshift Munitions é o xeque-mate."
+   ]
+  },
+  {
+   "d": "Jund Wildfire",
+   "p": "A",
+   "i": [
+    "+2 Extract a Confession",
+    "+1 Hydroblast"
+   ],
+   "o": [
+    "-1 Nihil Spellbomb",
+    "-1 Toxin Analysis",
+    "-1 Krark-Clan Shaman"
+   ],
+   "t": [
+    "Agressivo nos T1–T2, quando eles interagem pouco; priorize Black Mage's Rod.",
+    "Guarde 1–2 terrenos na mão para descartar ao Refurbished Familiar.",
+    "Não exagere na mesa (Breath Weapon); Cam vira a Writhing Chrysalis."
+   ]
+  },
+  {
+   "d": "Grixis Affinity (mirror)",
+   "p": "M",
+   "i": [
+    "+4 Hydroblast",
+    "+2 Pyroblast"
+   ],
+   "o": [
+    "-3 Krark-Clan Shaman",
+    "-3 Toxin Analysis"
+   ],
+   "t": [
+    "Identifique quem é o agressor: ele ataca rápido, o reativo bloqueia e ganha no valor.",
+    "Agressor: troque mal se preciso para deixar o oponente no alcance do Galvanic Blast.",
+    "Hydroblast na Makeshift Munitions deles; Pyroblast no Utrom Monitor e no Thoughtcast."
+   ]
+  }
+ ],
+ "cor": "#1f6fd1"
+}

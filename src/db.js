@@ -1,0 +1,101 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+// Cada migração roda uma única vez, na ordem. Para mudar o banco, ADICIONE uma nova no fim; nunca edite uma antiga.
+const MIGRACOES = [
+  `CREATE TABLE users (
+     id INTEGER PRIMARY KEY,
+     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+     nome TEXT NOT NULL,
+     senha TEXT NOT NULL,
+     papel TEXT NOT NULL DEFAULT 'jogador' CHECK (papel IN ('admin','editor','jogador')),
+     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+   );
+   CREATE TABLE sessions (
+     token TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     expira_em TEXT NOT NULL
+   );
+   CREATE TABLE decks (
+     id TEXT PRIMARY KEY,
+     nome TEXT NOT NULL,
+     formato TEXT NOT NULL DEFAULT 'Pauper',
+     cores TEXT NOT NULL DEFAULT '',
+     cor TEXT NOT NULL DEFAULT '#e3262b',
+     resumo TEXT NOT NULL DEFAULT '',
+     planos TEXT NOT NULL DEFAULT '[]',
+     chave TEXT NOT NULL DEFAULT '[]',
+     posturas TEXT NOT NULL DEFAULT '{}',
+     lista TEXT NOT NULL DEFAULT '{}',
+     lista_fonte TEXT NOT NULL DEFAULT '',
+     fonte TEXT NOT NULL DEFAULT '',
+     atualizado TEXT NOT NULL DEFAULT '',
+     ordem INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE matchups (
+     id INTEGER PRIMARY KEY,
+     deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+     nome TEXT NOT NULL,
+     postura TEXT NOT NULL DEFAULT '',
+     entram TEXT NOT NULL DEFAULT '[]',
+     saem TEXT NOT NULL DEFAULT '[]',
+     dicas TEXT NOT NULL DEFAULT '[]',
+     ordem INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX matchups_deck ON matchups(deck_id, ordem);
+   CREATE TABLE partidas (
+     id INTEGER PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     data TEXT NOT NULL,
+     evento TEXT NOT NULL DEFAULT '',
+     tipo TEXT NOT NULL DEFAULT 'regular' CHECK (tipo IN ('regular','competitivo','casual','online')),
+     deck_id TEXT REFERENCES decks(id) ON DELETE SET NULL,
+     matchup_id INTEGER REFERENCES matchups(id) ON DELETE SET NULL,
+     oponente TEXT NOT NULL,
+     games TEXT NOT NULL DEFAULT '[]',
+     resultado TEXT NOT NULL CHECK (resultado IN ('V','D','E')),
+     notas TEXT NOT NULL DEFAULT '',
+     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+   );
+   CREATE INDEX partidas_user ON partidas(user_id, data);`,
+];
+
+export function abrirBanco(arquivo) {
+  if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+  const db = new Database(arquivo);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  const versao = db.pragma('user_version', { simple: true });
+  for (let i = versao; i < MIGRACOES.length; i++) {
+    db.transaction(() => { db.exec(MIGRACOES[i]); db.pragma(`user_version = ${i + 1}`); })();
+  }
+  return db;
+}
+
+// Importa os guias de seed/ quando o banco ainda não tem nenhum deck.
+export function importarSeed(db, pasta = path.join(raiz, 'seed')) {
+  if (db.prepare('SELECT COUNT(*) n FROM decks').get().n > 0) return 0;
+  const arquivos = fs.readdirSync(pasta).filter(f => f.endsWith('.json')).sort();
+  const insDeck = db.prepare(`INSERT INTO decks (id,nome,formato,cores,cor,resumo,planos,chave,posturas,lista,lista_fonte,fonte,atualizado,ordem)
+    VALUES (@id,@nome,@formato,@cores,@cor,@resumo,@planos,@chave,@posturas,@lista,@lista_fonte,@fonte,@atualizado,@ordem)`);
+  const insMu = db.prepare(`INSERT INTO matchups (deck_id,nome,postura,entram,saem,dicas,ordem) VALUES (?,?,?,?,?,?,?)`);
+  const ordemSeed = ['spy-walls', 'mono-red-madness', 'grixis-affinity', 'dimir-faeries'];
+  db.transaction(() => {
+    for (const f of arquivos) {
+      const d = JSON.parse(fs.readFileSync(path.join(pasta, f), 'utf8'));
+      const ordem = ordemSeed.indexOf(d.id) >= 0 ? ordemSeed.indexOf(d.id) : 99;
+      insDeck.run({
+        id: d.id, nome: d.nome, formato: d.formato || 'Pauper', cores: d.cores || '', cor: d.cor || '#e3262b',
+        resumo: d.resumo || '', planos: JSON.stringify(d.planos || []), chave: JSON.stringify(d.chave || []),
+        posturas: JSON.stringify(d.posturas || {}), lista: JSON.stringify(d.lista || {}),
+        lista_fonte: d.lista_fonte || '', fonte: d.fonte || '', atualizado: d.atualizado || '', ordem,
+      });
+      d.matchups.forEach((m, i) => insMu.run(d.id, m.d, m.p, JSON.stringify(m.i), JSON.stringify(m.o), JSON.stringify(m.t || []), i));
+    }
+  })();
+  return arquivos.length;
+}

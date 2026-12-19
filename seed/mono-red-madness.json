@@ -1,0 +1,713 @@
+{
+ "id": "mono-red-madness",
+ "nome": "Mono Red Madness",
+ "formato": "Pauper",
+ "cores": "Vermelho",
+ "fonte": "Mister Twin's Sideboard Guide 2.0 · MisterTwin, resumo em PT-BR",
+ "resumo": "Aggro vermelho que usa madness e descarte para gerar vantagem: Voldaren Epicure, Faithless Looting e Fiery Temper alimentam a mão, Sneaky Snacker volta do cemitério, e Guttersnipe e Kessig Flamebreather transformam cada mágica em dano. O deck alterna entre agressivo, tempo, controle e até combo, conforme o matchup.",
+ "planos": [
+  "Pressão cedo com criaturas de 1 mana e burn.",
+  "Turno explosivo com Guttersnipe no T4 ou T5, com mana aberta e Fireblast na mão.",
+  "Controle: remover as criaturas-chave do oponente e vencer no midgame com vantagem de cartas.",
+  "Dano que não é de combate (Guttersnipe, Kessig) para passar por mesas travadas e fogs."
+ ],
+ "chave": [
+  "Guttersnipe",
+  "Kessig Flamebreather",
+  "Voldaren Epicure",
+  "Sneaky Snacker",
+  "Fiery Temper",
+  "Fireblast",
+  "Lava Dart",
+  "Lightning Bolt"
+ ],
+ "posturas": {
+  "A": [
+   "Agressivo",
+   "#e4002b"
+  ],
+  "T": [
+   "Tempo",
+   "#e08a00"
+  ],
+  "K": [
+   "Controle",
+   "#1f6fd1"
+  ],
+  "J": [
+   "Agressivo na play · controle na draw",
+   "#7b3fe4"
+  ],
+  "B": [
+   "Combo de dano direto",
+   "#12935a"
+  ]
+ },
+ "matchups": [
+  {
+   "d": "Inside Out Combo / Boros Tribe",
+   "p": "T",
+   "i": [
+    "+3 Pyroblast"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-2 Voldaren Epicure"
+   ],
+   "t": [
+    "Respeite Prismatic Strands: não entre em linhas que ele anula por completo.",
+    "Quando eles ameaçarem o combo, tenha 2 interações prontas (o ideal são 3).",
+    "Lava Dart vale dois removals; Fireblast é a resposta surpresa."
+   ]
+  },
+  {
+   "d": "Gruul Ruby Storm",
+   "p": "A",
+   "i": [],
+   "o": [],
+   "t": [
+    "Corrida: pressione e force-os a comboar antes da hora.",
+    "Guarde um removal para as criaturas que reduzem custo; responda à primeira mágica deles.",
+    "Pós-side vem Weather the Storm: não desista mentalmente, Guttersnipe vira o jogo."
+   ]
+  },
+  {
+   "d": "GW Gates",
+   "p": "A",
+   "i": [
+    "+2 End the Festivities",
+    "+2 Suplex"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-2 Fiery Temper",
+    "-1 Voldaren Epicure"
+   ],
+   "t": [
+    "Mão agressiva é prioridade: aproveite os terrenos que entram virados.",
+    "Cause o máximo de dano cedo e feche com Guttersnipe e Kessig Flamebreather.",
+    "Cuidado com Armadillo Cloak, Prismatic Strands e, pós-side, Saruli Gatekeepers."
+   ]
+  },
+  {
+   "d": "Jeskai Ephemerate",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast"
+   ],
+   "o": [
+    "-1 Fireblast",
+    "-1 Grab the Prize",
+    "-2 Lava Dart"
+   ],
+   "t": [
+    "Eles começam devagar: pressione desde o início.",
+    "Use removal em Augur of Bolas se isso mantiver seus ataques.",
+    "Sneaky Snacker é ótimo aqui; atenção a Union of the Third Path (ganho de vida)."
+   ]
+  },
+  {
+   "d": "Infect",
+   "p": "K",
+   "i": [
+    "+2 End the Festivities",
+    "+2 Cast into the Fire"
+   ],
+   "o": [
+    "-4 Sneaky Snacker"
+   ],
+   "t": [
+    "Mate toda criatura deles assim que aparecer.",
+    "Responder duas criaturas normalmente ganha o jogo.",
+    "Lava Dart é a melhor carta; Cast into the Fire exila Ichorclaw Myr ou mata duas."
+   ]
+  },
+  {
+   "d": "Grixis Affinity",
+   "p": "A",
+   "i": [
+    "+4 Cast into the Fire",
+    "+2 Suplex",
+    "+2 Pyroblast"
+   ],
+   "o": [
+    "-2 Fireblast",
+    "-2 Grab the Prize",
+    "-2 Lava Dart",
+    "-2 Faithless Looting"
+   ],
+   "t": [
+    "Atrapalhe o começo deles com hate de artefatos e seja o deck mais rápido.",
+    "Monte a mesa para fechar no midgame.",
+    "Na faixa de letal, jogue em volta de Reckoner's Bargain."
+   ]
+  },
+  {
+   "d": "Elves",
+   "p": "K",
+   "i": [
+    "+2 End the Festivities",
+    "+2 Suplex"
+   ],
+   "o": [
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Jogue como controle/tempo.",
+    "Mate primeiro Timberwatch Elf, Priest of Titania e Wellwisher.",
+    "Sneaky Snacker fica: o dano constante importa contra o ganho de vida deles."
+   ]
+  },
+  {
+   "d": "Bogles",
+   "p": "A",
+   "i": [
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-1 Fiery Temper",
+    "-1 Faithless Looting"
+   ],
+   "t": [
+    "Corrida em que eles estão na frente.",
+    "Com Guttersnipe em jogo dá para fechar no T4.",
+    "End the Festivities ganha o jogo se o oponente errar."
+   ]
+  },
+  {
+   "d": "Caw Gates",
+   "p": "A",
+   "i": [
+    "+2 Suplex",
+    "+3 Pyroblast"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-2 Voldaren Epicure",
+    "-1 Grab the Prize",
+    "-1 Fireblast"
+   ],
+   "t": [
+    "Pressão cedo com criaturas, burn para fechar no midgame.",
+    "Guttersnipe e Kessig só quando puder emendar várias mágicas.",
+    "Prismatic Strands é o problema: mate as criaturas brancas e force o Strands no seu tempo."
+   ]
+  },
+  {
+   "d": "Mono Red Madness (mirror)",
+   "p": "J",
+   "i": [
+    "+2 Suplex",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Lava Dart",
+    "-2 Voldaren Epicure"
+   ],
+   "t": [
+    "Na play, agrida; na draw, controle e não tente correr.",
+    "Quem resolve Guttersnipe primeiro geralmente vence: guarde removal para ele e para Kessig.",
+    "Sneaky Snacker e Grab the Prize são as cartas que você quer na mão inicial."
+   ]
+  },
+  {
+   "d": "Mono U Terror",
+   "p": "T",
+   "i": [
+    "+4 Pyroblast",
+    "+3 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Grab the Prize",
+    "-2 Fireblast",
+    "-1 Lava Dart",
+    "-3 Lightning Bolt"
+   ],
+   "t": [
+    "J1 é levemente a seu favor; pós-side eles trazem counters baratos.",
+    "Resolver Relic of Progenitus cedo é essencial.",
+    "Voldaren Epicure pressiona cedo e defende depois."
+   ]
+  },
+  {
+   "d": "Mono Blue Fae",
+   "p": "K",
+   "i": [
+    "+4 Pyroblast",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-4 Sneaky Snacker",
+    "-1 Fireblast",
+    "-1 Grab the Prize"
+   ],
+   "t": [
+    "Jogue como controle: remova as Faeries e não deixe Ninjas conectarem.",
+    "Toda carta precisa ter impacto imediato.",
+    "Na play, dá para manter Sneaky Snacker (veja o plano alternativo)."
+   ]
+  },
+  {
+   "d": "Mono Blue Fae (plano alternativo)",
+   "p": "K",
+   "i": [
+    "+4 Pyroblast",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-1 Fireblast",
+    "-2 Grab the Prize",
+    "-2 Voldaren Epicure",
+    "-1 Fiery Temper"
+   ],
+   "t": [
+    "Mantém Sneaky Snacker como peça defensiva: o jogo fica mais reativo.",
+    "Muitos jogos travam, e o oponente usa os counters com mais facilidade.",
+    "Leia o oponente e escolha o plano que combina com o ritmo do jogo."
+   ]
+  },
+  {
+   "d": "Mono Red Rally",
+   "p": "K",
+   "i": [
+    "+2 Cast into the Fire",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-4 Sneaky Snacker"
+   ],
+   "t": [
+    "Eles são mais rápidos: segure o começo deles.",
+    "Sobreviva e leve para o midgame, onde suas compras são melhores.",
+    "Fireblast é das piores cartas na mão inicial; Cast into the Fire também acerta Experimental Synthesizer."
+   ]
+  },
+  {
+   "d": "Black Sacrifice",
+   "p": "T",
+   "i": [
+    "+2 End the Festivities",
+    "+2 Suplex"
+   ],
+   "o": [
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Não deixe Carrion Feeder e Mortician Beetle crescerem.",
+    "Lide com Nested Shambler (com Supernatural Stamina ou Perilous Myr); responda Sylvok Lifestaff.",
+    "Sneaky Snacker é importante: cada ponto de dano evasivo conta."
+   ]
+  },
+  {
+   "d": "Spy Combo",
+   "p": "K",
+   "i": [
+    "+3 Relic of Progenitus",
+    "+1 Suplex"
+   ],
+   "o": [
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Mate as aceleradoras de mana cedo.",
+    "Guttersnipe resolvido fecha o jogo rápido.",
+    "Com Relic pós-side, pode jogar com tranquilidade."
+   ]
+  },
+  {
+   "d": "Dimir Faeries",
+   "p": "T",
+   "i": [
+    "+4 Pyroblast"
+   ],
+   "o": [
+    "-1 Fireblast",
+    "-2 Grab the Prize",
+    "-1 Faithless Looting"
+   ],
+   "t": [
+    "Não deixe criaturas deles na mesa nos primeiros turnos.",
+    "Ninjutsu em Augur of Bolas faz o jogo escapar.",
+    "Use instantâneas na etapa final do oponente para fazê-lo virar mana no seu tempo."
+   ]
+  },
+  {
+   "d": "Familiars",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast"
+   ],
+   "o": [
+    "-1 Fireblast",
+    "-1 Lava Dart",
+    "-1 Faithless Looting",
+    "-1 Voldaren Epicure"
+   ],
+   "t": [
+    "Eles começam devagar: pressione cedo.",
+    "Sunscape Familiar não pode ficar em jogo.",
+    "Cuidado com God-Pharaoh's Faithful."
+   ]
+  },
+  {
+   "d": "Mono White Aggro",
+   "p": "K",
+   "i": [
+    "+2 Suplex",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Comece defensivo e feche depois com Guttersnipe.",
+    "Kessig Flamebreather no T2 defende e causa dano passivo.",
+    "Lunarch Veteran é alvo prioritário de Lava Dart."
+   ]
+  },
+  {
+   "d": "Poison Storm",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast"
+   ],
+   "o": [
+    "-1 Lava Dart",
+    "-1 Faithless Looting",
+    "-1 Grab the Prize",
+    "-1 Fiery Temper"
+   ],
+   "t": [
+    "Pressão forte e cedo com criaturas.",
+    "Eles jogam com 4 Weather the Storm: jogue em volta.",
+    "Force o Weather em um momento bom para você."
+   ]
+  },
+  {
+   "d": "Golgari Gardens",
+   "p": "A",
+   "i": [
+    "+2 Cast into the Fire"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Lightning Bolt"
+   ],
+   "t": [
+    "Agrida cedo e force-os a tomar a iniciativa.",
+    "Faça-os gastar removal e virar mana, depois baixe Guttersnipe e Kessig.",
+    "Cast into the Fire é para Campfire (e às vezes Lembas)."
+   ]
+  },
+  {
+   "d": "Gruul Ramp",
+   "p": "A",
+   "i": [
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Voldaren Epicure"
+   ],
+   "t": [
+    "Agressivo cedo; mate Arbor Elf sempre que puder.",
+    "Feche com burn e Guttersnipe ou Kessig.",
+    "Pós-side vem Weather the Storm: paciência e jogue em volta."
+   ]
+  },
+  {
+   "d": "Rakdos Madness",
+   "p": "B",
+   "i": [
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Lava Dart"
+   ],
+   "t": [
+    "Pense como deck de combo: acumule recursos para um turno explosivo.",
+    "Não perca drop de terreno até o T4.",
+    "End the Festivities pega Voldaren Epicure e Sneaky Snacker de uma vez."
+   ]
+  },
+  {
+   "d": "Boros Synthesizer",
+   "p": "A",
+   "i": [
+    "+2 Suplex",
+    "+2 Cast into the Fire"
+   ],
+   "o": [
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Pressione cedo e force-os a reagir.",
+    "Guttersnipe + Fireblast é a melhor forma de fechar; combate sozinho não basta.",
+    "Destrua Lembas e Campfire; Suplex também pode acertar terrenos."
+   ]
+  },
+  {
+   "d": "Jund Wildfire",
+   "p": "A",
+   "i": [
+    "+4 Cast into the Fire"
+   ],
+   "o": [
+    "-2 Lightning Bolt",
+    "-2 Lava Dart"
+   ],
+   "t": [
+    "J1 costuma ser tranquilo e linear.",
+    "Writhing Chrysalis no T3 é o perigo.",
+    "Pós-side, jogue em volta de Weather the Storm; cuidado com Toxin Analysis no combate."
+   ]
+  },
+  {
+   "d": "Tron Ephemerate",
+   "p": "A",
+   "i": [
+    "+4 Pyroblast",
+    "+2 Suplex"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Lava Dart",
+    "-1 Voldaren Epicure",
+    "-1 Grab the Prize",
+    "-1 Fiery Temper",
+    "-1 Lightning Bolt"
+   ],
+   "t": [
+    "Monte um clock rápido; quanto mais longo, pior.",
+    "Eles têm 1–2 Weather the Storm no main: não comprometa tudo em um turno.",
+    "Guttersnipe no T4, na 2ª fase principal, com Fireblast e mais uma mágica."
+   ]
+  },
+  {
+   "d": "Walls Combo",
+   "p": "K",
+   "i": [
+    "+2 Suplex"
+   ],
+   "o": [
+    "-2 Voldaren Epicure"
+   ],
+   "t": [
+    "Mate primeiro as criaturas que geram mana colorida e as que contam paredes.",
+    "Guttersnipe passa pela mesa travada: eles quase não interagem com dano direto.",
+    "Muitas criaturas de 1 de resistência: troque Suplex por 2 End the Festivities e tire os 4 Epicure."
+   ]
+  },
+  {
+   "d": "Dredge",
+   "p": "A",
+   "i": [
+    "+3 Relic of Progenitus",
+    "+2 End the Festivities"
+   ],
+   "o": [
+    "-4 Voldaren Epicure",
+    "-1 Faithless Looting"
+   ],
+   "t": [
+    "Jogue livre e mantenha a pressão.",
+    "Respeite Gnaw to the Bone (quase sempre no side).",
+    "Relic no T1: se possível, deixe mana para ativá-lo em resposta."
+   ]
+  },
+  {
+   "d": "Izzet Terror",
+   "p": "T",
+   "i": [
+    "+4 Pyroblast",
+    "+3 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-2 Lava Dart",
+    "-2 Grab the Prize",
+    "-1 Fireblast",
+    "-1 Lightning Bolt"
+   ],
+   "t": [
+    "J1 é a seu favor: aproveite a mana desajeitada deles.",
+    "Pós-side, desacelere e escolha bem os momentos; não jogue no counter óbvio.",
+    "Relic atrasa os Tolarian Terror; Pyroblast é a melhor carta do side."
+   ]
+  },
+  {
+   "d": "Glintblade / Orzhov Blade",
+   "p": "A",
+   "i": [
+    "+2 Suplex",
+    "+4 Cast into the Fire"
+   ],
+   "o": [
+    "-1 Faithless Looting",
+    "-1 Lava Dart",
+    "-4 Voldaren Epicure"
+   ],
+   "t": [
+    "Começo deles é lento: seja proativo e acabe rápido.",
+    "Deixe 1 mana aberta contra Refurbished Familiar e descarte Fiery Temper ou Sneaky Snacker.",
+    "Cuidado ao trazer Sneaky Snacker de volta: Thraben Charm exila."
+   ]
+  },
+  {
+   "d": "Altar Tron",
+   "p": "A",
+   "i": [
+    "+3 Relic of Progenitus",
+    "+2 Suplex"
+   ],
+   "o": [
+    "-2 Faithless Looting",
+    "-1 Lava Dart",
+    "-1 Fiery Temper",
+    "-1 Lightning Bolt"
+   ],
+   "t": [
+    "Jogo apertado; quem está na play tem vantagem.",
+    "Pressione cedo: no jogo longo o motor deles vence.",
+    "Pós-side, jogue em volta de Weather the Storm e Fangren Marauder; Suplex atrapalha a mana."
+   ]
+  },
+  {
+   "d": "Esper Affinity",
+   "p": "A",
+   "i": [
+    "+2 Suplex",
+    "+4 Cast into the Fire",
+    "+3 Pyroblast"
+   ],
+   "o": [
+    "-4 Voldaren Epicure",
+    "-2 Lava Dart",
+    "-1 Grab the Prize",
+    "-1 Fireblast",
+    "-1 Faithless Looting"
+   ],
+   "t": [
+    "Aproveite os começos lentos e pressione cedo.",
+    "Navigator's Compass dá vida a eles; ataque os artefatos.",
+    "Pós-side eles trazem Duress e Hydroblast: use Pyroblast para forçar suas mágicas."
+   ]
+  },
+  {
+   "d": "Cycle Storm",
+   "p": "A",
+   "i": [
+    "+3 Relic of Progenitus"
+   ],
+   "o": [
+    "-1 Fiery Temper",
+    "-1 Sneaky Snacker",
+    "-1 Lava Dart"
+   ],
+   "t": [
+    "Corrida: pressione e force-os a comboar cedo.",
+    "Guarde a ativação de Relic para responder a Reaping the Graves.",
+    "Não caia na isca de ativar o Relic cedo demais."
+   ]
+  },
+  {
+   "d": "Turbo Fog (Jund)",
+   "p": "B",
+   "i": [
+    "+2 Cast into the Fire"
+   ],
+   "o": [
+    "-1 Fiery Temper",
+    "-1 Faithless Looting"
+   ],
+   "t": [
+    "Foque no dano que não é de combate: Guttersnipe e Kessig são reis.",
+    "Fogs não param burn nem triggers.",
+    "Versões com azul têm Hydroblast e Weather the Storm: seja paciente."
+   ]
+  }
+ ],
+ "lista": {
+  "Criaturas": [
+   [
+    4,
+    "Voldaren Epicure"
+   ],
+   [
+    4,
+    "Kessig Flamebreather"
+   ],
+   [
+    4,
+    "Sneaky Snacker"
+   ],
+   [
+    3,
+    "Guttersnipe"
+   ]
+  ],
+  "Mágicas": [
+   [
+    4,
+    "Lava Dart"
+   ],
+   [
+    4,
+    "Lightning Bolt"
+   ],
+   [
+    4,
+    "Fiery Temper"
+   ],
+   [
+    3,
+    "Fireblast"
+   ],
+   [
+    4,
+    "Faithless Looting"
+   ],
+   [
+    4,
+    "Grab the Prize"
+   ],
+   [
+    4,
+    "Highway Robbery"
+   ]
+  ],
+  "Terrenos": [
+   [
+    18,
+    "Mountain"
+   ]
+  ],
+  "Sideboard": [
+   [
+    4,
+    "Pyroblast"
+   ],
+   [
+    4,
+    "Cast into the Fire"
+   ],
+   [
+    3,
+    "Relic of Progenitus"
+   ],
+   [
+    2,
+    "Suplex"
+   ],
+   [
+    2,
+    "End the Festivities"
+   ]
+  ]
+ },
+ "lista_fonte": "Lista do guia (MTGGoldfish, MisterTwin)",
+ "atualizado": "19/12/2026",
+ "cor": "#e4002b"
+}
