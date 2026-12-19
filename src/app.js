@@ -18,7 +18,7 @@ function deckParaJson(d) {
 }
 const muParaJson = (m) => ({ id: m.id, nome: m.nome, postura: m.postura, entram: J(m.entram, []), saem: J(m.saem, []), dicas: J(m.dicas, []), ordem: m.ordem });
 
-export function criarApp(db, { codigoCadastro = '' } = {}) {
+export function criarApp(db, { limiteLogin = 10 } = {}) {
   const app = express();
   app.set('trust proxy', 'loopback, uniquelocal');
   app.disable('x-powered-by');
@@ -35,27 +35,26 @@ export function criarApp(db, { codigoCadastro = '' } = {}) {
   });
 
   // ---------- Autenticação ----------
-  app.get('/api/eu', (req, res) => res.json({ user: req.user, cadastroAberto: Boolean(codigoCadastro) }));
+  app.get('/api/eu', (req, res) => res.json({ user: req.user }));
 
-  app.post('/api/entrar', limitarTentativas(), (req, res) => {
+  app.post('/api/entrar', limitarTentativas(limiteLogin), (req, res) => {
     const { email = '', senha = '' } = req.body || {};
     const u = db.prepare('SELECT * FROM users WHERE email=?').get(String(email).trim());
     if (!u || !conferirSenha(String(senha), u.senha)) return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+    if (!u.aprovado) return res.status(403).json({ erro: 'Seu cadastro ainda aguarda a aprovação de um admin.' });
     res.cookie(COOKIE, criarSessao(db, u.id), opcoesCookie(req));
     res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel } });
   });
 
   app.post('/api/cadastro', limitarTentativas(5), (req, res) => {
-    if (!codigoCadastro) return res.status(403).json({ erro: 'O cadastro está fechado. Peça acesso a um admin.' });
-    const { email = '', nome = '', senha = '', codigo = '' } = req.body || {};
-    if (String(codigo).trim() !== codigoCadastro) return res.status(403).json({ erro: 'Código do time incorreto.' });
+    const { email = '', nome = '', senha = '' } = req.body || {};
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ erro: 'Informe um e-mail válido.' });
     if (!String(nome).trim()) return res.status(400).json({ erro: 'Informe seu nome.' });
     if (String(senha).length < 8) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
     try {
-      const r = db.prepare(`INSERT INTO users (email,nome,senha) VALUES (?,?,?)`).run(email.trim(), nome.trim(), hashSenha(senha));
-      res.cookie(COOKIE, criarSessao(db, r.lastInsertRowid), opcoesCookie(req));
-      res.status(201).json({ user: { id: Number(r.lastInsertRowid), email: email.trim(), nome: nome.trim(), papel: 'jogador' } });
+      // Qualquer pessoa pode pedir acesso, mas só entra depois que um admin aprovar. Não abre sessão.
+      db.prepare(`INSERT INTO users (email,nome,senha,aprovado) VALUES (?,?,?,0)`).run(email.trim(), nome.trim(), hashSenha(senha));
+      res.status(201).json({ pendente: true });
     } catch {
       res.status(409).json({ erro: 'Esse e-mail já tem cadastro.' });
     }
@@ -79,7 +78,18 @@ export function criarApp(db, { codigoCadastro = '' } = {}) {
 
   // ---------- Usuários (admin) ----------
   app.get('/api/usuarios', exigir('admin'), (_req, res) => {
-    res.json(db.prepare('SELECT id,email,nome,papel,criado_em FROM users ORDER BY nome').all());
+    res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
+  });
+  // Aprovar: a pessoa passa a poder entrar. Reprovar: o pedido some da lista (a pessoa pode pedir de novo).
+  app.post('/api/usuarios/:id/aprovar', exigir('admin'), (req, res) => {
+    const r = db.prepare('UPDATE users SET aprovado=1 WHERE id=? AND aprovado=0').run(req.params.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
+    res.json({ ok: true });
+  });
+  app.post('/api/usuarios/:id/reprovar', exigir('admin'), (req, res) => {
+    const r = db.prepare('DELETE FROM users WHERE id=? AND aprovado=0').run(req.params.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
+    res.json({ ok: true });
   });
   app.put('/api/usuarios/:id', exigir('admin'), (req, res) => {
     const { papel } = req.body || {};

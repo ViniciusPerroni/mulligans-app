@@ -30,7 +30,7 @@ Tecnologia: Node.js 24 + Express + SQLite embutido do Node (`node:sqlite`), fron
    No Windows (PowerShell): `copy .env.example .env`
 3. Abra o `.env` e preencha:
    - `ADMIN_EMAIL` e `ADMIN_PASSWORD`: o seu login de admin. Ele só é criado na primeira vez que o app sobe.
-   - `REGISTRATION_CODE`: o código que você passa para o time criar conta. Vazio = cadastro fechado.
+   - Cadastro: qualquer pessoa pode pedir acesso pela tela de login, mas só entra depois que você aprova em **Usuários**.
    - `TS_AUTHKEY`: veja o passo 4.
 4. Gere a chave do Tailscale:
    1. No painel do Tailscale, abra **Settings → Keys → Generate auth key**.
@@ -81,7 +81,7 @@ docker compose up -d
 Precisa de Node.js 22.13 ou mais novo.
 ```bash
 npm install
-ADMIN_EMAIL=voce@exemplo.com ADMIN_PASSWORD=uma-senha REGISTRATION_CODE=teste npm run dev
+ADMIN_EMAIL=voce@exemplo.com ADMIN_PASSWORD=uma-senha npm run dev
 npm test
 ```
 

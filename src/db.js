@@ -62,6 +62,9 @@ const MIGRACOES = [
      criado_em TEXT NOT NULL DEFAULT (datetime('now'))
    );
    CREATE INDEX partidas_user ON partidas(user_id, data);`,
+  // Cadastro aberto com aprovação do admin: quem se cadastra fica com aprovado=0 até o admin liberar.
+  // Usuários que já existiam ficam aprovados (DEFAULT 1).
+  `ALTER TABLE users ADD COLUMN aprovado INTEGER NOT NULL DEFAULT 1;`,
 ];
 
 export function abrirBanco(arquivo) {

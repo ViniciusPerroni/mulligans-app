@@ -11,7 +11,7 @@ before(async () => {
   importarSeed(db);
   garantirAdmin(db, { email: 'admin@teste.com', senha: 'senha-admin-123' });
   db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('editor@teste.com','Editor',?,'editor')`).run(hashSenha('senha-editor-123'));
-  servidor = criarApp(db, { codigoCadastro: 'mulligans' }).listen(0);
+  servidor = criarApp(db, { limiteLogin: 1000 }).listen(0);
   await new Promise(r => servidor.once('listening', r));
   base = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -46,13 +46,37 @@ test('seed importou os quatro guias', async () => {
   assert.equal((await g.json()).matchups.length, 43);
 });
 
-test('cadastro exige o código do time', async () => {
+test('cadastro aberto, mas só entra depois que o admin aprova', async () => {
   const c = cliente();
-  assert.equal((await c('POST', '/api/cadastro', { email: 'a@a.com', nome: 'A', senha: '12345678', codigo: 'errado' })).status, 403);
-  const r = await c('POST', '/api/cadastro', { email: 'jogador@teste.com', nome: 'Jogador', senha: 'senha-jogador-1', codigo: 'mulligans' });
+  const novo = { email: 'jogador@teste.com', nome: 'Jogador', senha: 'senha-jogador-1' };
+  const r = await c('POST', '/api/cadastro', novo);
   assert.equal(r.status, 201);
-  assert.equal(r.json.user.papel, 'jogador');
-  assert.equal((await c('POST', '/api/cadastro', { email: 'jogador@teste.com', nome: 'J', senha: 'senha-jogador-1', codigo: 'mulligans' })).status, 409);
+  assert.equal(r.json.pendente, true);
+  assert.equal((await c('GET', '/api/eu')).json.user, null); // cadastro não abre sessão
+  assert.equal((await c('POST', '/api/cadastro', novo)).status, 409);
+  assert.equal((await c('POST', '/api/entrar', { email: novo.email, senha: novo.senha })).status, 403); // ainda pendente
+
+  // Sessão do admin criada direto no banco, para não gastar o limite de logins.
+  const adminId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const headers = { cookie: `${COOKIE}=${criarSessao(db, adminId)}`, 'content-type': 'application/json' };
+  const lista = await (await fetch(base + '/api/usuarios', { headers })).json();
+  const pend = lista.find(u => u.email === novo.email);
+  assert.equal(pend.aprovado, 0);
+
+  // Reprovar: o pedido some, mas a pessoa pode pedir de novo.
+  assert.equal((await fetch(base + `/api/usuarios/${pend.id}/reprovar`, { method: 'POST', headers, body: '{}' })).status, 200);
+  assert.equal((await (await fetch(base + '/api/usuarios', { headers })).json()).some(u => u.email === novo.email), false);
+  assert.equal((await c('POST', '/api/cadastro', novo)).status, 201);
+
+  // Aprovar: agora entra.
+  const outro = (await (await fetch(base + '/api/usuarios', { headers })).json()).find(u => u.email === novo.email);
+  assert.equal((await fetch(base + `/api/usuarios/${outro.id}/aprovar`, { method: 'POST', headers, body: '{}' })).status, 200);
+  assert.equal((await fetch(base + `/api/usuarios/${outro.id}/reprovar`, { method: 'POST', headers, body: '{}' })).status, 404); // já aprovado não é apagado
+  const ok = await c('POST', '/api/entrar', { email: novo.email, senha: novo.senha });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.user.papel, 'jogador');
+  // Jogador não aprova ninguém.
+  assert.equal((await c('POST', `/api/usuarios/${outro.id}/aprovar`, {})).status, 403);
 });
 
 test('login errado e certo', async () => {

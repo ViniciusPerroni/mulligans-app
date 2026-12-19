@@ -9,7 +9,6 @@ const linhas = (s) => String(s || '').split('\n').map(l => l.trim()).filter(Bool
 const menos = (x) => esc(x).replace(/^-/, '−');
 
 let eu = null;          // usuário logado (ou null)
-let cadastroAberto = false;
 const cache = {};
 
 async function api(metodo, url, corpo) {
@@ -87,7 +86,7 @@ async function home() {
     ? `<a class="btn peq" href="#/partidas">Minhas partidas</a>
        ${pode('admin') ? '<a class="btn peq sec" href="#/usuarios">Usuários</a>' : ''}
        <a class="btn peq sec" href="#/conta">${esc(eu.nome)}</a>`
-    : `<a class="btn peq" href="#/entrar">Entrar</a>${cadastroAberto ? '<a class="btn peq sec" href="#/cadastro">Criar conta</a>' : ''}`;
+    : `<a class="btn peq" href="#/entrar">Entrar</a><a class="btn peq sec" href="#/cadastro">Criar conta</a>`;
   tela.innerHTML = `
     <div class="hero"><img src="logo.webp" alt="Mulligans · Magic: The Gathering" width="480" height="502"><p>Guias de Sideboard</p></div>
     <div class="nav">${nav}</div>
@@ -204,18 +203,17 @@ function entrar() {
   'Entrar', async (d) => {
     eu = (await api('POST', '/api/entrar', d)).user;
     limparCache(); location.hash = '#/';
-  }, cadastroAberto ? '<p class="mt">Ainda não tem conta? <a href="#/cadastro">Criar conta com o código do time</a>.</p>' : '<p class="mt">Para ter acesso, peça a conta a um admin do time.</p>');
+  }, '<p class="mt">Ainda não tem conta? <a href="#/cadastro">Pedir acesso</a>. Um admin precisa aprovar o cadastro.</p>');
 }
 function cadastro() {
   formAuth('Criar conta', `
     <label for="nome">Nome</label><input id="nome" name="nome" autocomplete="name" required>
     <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required>
-    <label for="senha">Senha (mínimo 8 caracteres)</label><input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
-    <label for="codigo">Código do time</label><input id="codigo" name="codigo" autocomplete="off" required>`,
-  'Criar conta', async (d) => {
-    eu = (await api('POST', '/api/cadastro', d)).user;
-    limparCache(); location.hash = '#/';
-  });
+    <label for="senha">Senha (mínimo 8 caracteres)</label><input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>`,
+  'Pedir acesso', async (d) => {
+    await api('POST', '/api/cadastro', d);
+    tela.innerHTML = '<p class="mt">Pedido enviado! Assim que um admin aprovar, você já pode entrar com seu e-mail e senha.</p><div class="acoes"><a class="btn" href="#/entrar">Ir para o login</a></div>';
+  }, '<p class="mt">Já tem conta? <a href="#/entrar">Entrar</a>.</p>');
 }
 function conta() {
   if (!eu) { location.hash = '#/entrar'; return; }
@@ -425,8 +423,13 @@ async function editarMatchup(id, mid) {
 async function usuarios() {
   if (!pode('admin')) { location.hash = '#/'; return; }
   topo('Usuários');
-  const us = await api('GET', '/api/usuarios');
-  tela.innerHTML = `<p class="mt" style="margin-bottom:10px">Editor pode criar e editar guias; admin também gerencia usuários e exclui decks.</p>
+  const todos = await api('GET', '/api/usuarios');
+  const pend = todos.filter(u => !u.aprovado), us = todos.filter(u => u.aprovado);
+  tela.innerHTML = `${pend.length ? `<h2 class="mt" style="margin:0 0 6px">Aguardando aprovação (${pend.length})</h2>
+    <table class="tb">${pend.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
+    <td style="white-space:nowrap"><button class="btn peq" data-aprovar="${u.id}">Aprovar</button>
+    <button class="btn peq sec" data-reprovar="${u.id}">Reprovar</button></td></tr>`).join('')}</table><br>` : '<p class="mt">Nenhum cadastro aguardando aprovação.</p>'}
+    <p class="mt" style="margin-bottom:10px">Editor pode criar e editar guias; admin também gerencia usuários e exclui decks.</p>
     <table class="tb"><tr><th>Nome</th><th>Papel</th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
     <td><select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select></td></tr>`).join('')}</table>`;
   tela.onchange = async (e) => {
@@ -434,11 +437,19 @@ async function usuarios() {
     try { await api('PUT', '/api/usuarios/' + s.dataset.id, { papel: s.value }); avisar('Papel atualizado.'); }
     catch (err) { avisar(err.erros[0]); rotear(); }
   };
+  tela.onclick = async (e) => {
+    const b = e.target.closest('button[data-aprovar],button[data-reprovar]'); if (!b) return;
+    const aprovar = 'aprovar' in b.dataset, id = b.dataset.aprovar || b.dataset.reprovar;
+    b.disabled = true;
+    try { await api('POST', `/api/usuarios/${id}/${aprovar ? 'aprovar' : 'reprovar'}`, {}); avisar(aprovar ? 'Usuário aprovado.' : 'Pedido reprovado.'); }
+    catch (err) { avisar(err.erros[0]); }
+    rotear();
+  };
 }
 
 // ---------------- Início ----------------
 (async () => {
-  try { const r = await api('GET', '/api/eu'); eu = r.user; cadastroAberto = r.cadastroAberto; } catch { eu = null; }
-  addEventListener('hashchange', () => { tela.onchange = null; rotear(); });
+  try { const r = await api('GET', '/api/eu'); eu = r.user; } catch { eu = null; }
+  addEventListener('hashchange', () => { tela.onchange = null; tela.onclick = null; rotear(); });
   rotear();
 })();
