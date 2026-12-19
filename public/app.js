@@ -59,6 +59,9 @@ const rotas = [
 ];
 async function rotear() {
   const r = location.hash.replace(/^#\/?/, '');
+  // Sem login, só as telas de entrar e cadastro aparecem. Logado, não há por que ver o login.
+  if (!eu && !/^(entrar|cadastro)$/.test(r)) { location.hash = '#/entrar'; return; }
+  if (eu && r === 'entrar') { location.hash = '#/'; return; }
   for (const [re, fn] of rotas) {
     const m = re.exec(r);
     if (m) {

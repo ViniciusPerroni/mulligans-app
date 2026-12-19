@@ -34,6 +34,9 @@ function cliente() {
 
 test('seed importou os quatro guias', async () => {
   const c = cliente();
+  assert.equal((await c('GET', '/api/decks')).status, 401);
+  assert.equal((await c('GET', '/api/decks/grixis-affinity')).status, 401);
+  await c('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
   const r = await c('GET', '/api/decks');
   assert.equal(r.status, 200);
   assert.deepEqual(r.json.map(d => d.id), ['spy-walls', 'mono-red-madness', 'grixis-affinity', 'dimir-faeries']);

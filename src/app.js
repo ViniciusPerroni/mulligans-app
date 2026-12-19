@@ -90,14 +90,14 @@ export function criarApp(db, { codigoCadastro = '' } = {}) {
     res.json({ ok: true });
   });
 
-  // ---------- Decks (leitura pública) ----------
-  app.get('/api/decks', (_req, res) => {
+  // ---------- Decks (só para quem está logado) ----------
+  app.get('/api/decks', exigir(), (_req, res) => {
     const rows = db.prepare(`SELECT d.id,d.nome,d.formato,d.cores,d.cor,d.atualizado,d.ordem,
       (SELECT COUNT(*) FROM matchups m WHERE m.deck_id=d.id) n FROM decks d ORDER BY d.ordem, d.nome`).all();
     res.json(rows);
   });
 
-  app.get('/api/decks/:id', (req, res) => {
+  app.get('/api/decks/:id', exigir(), (req, res) => {
     const d = db.prepare('SELECT * FROM decks WHERE id=?').get(req.params.id);
     if (!d) return res.status(404).json({ erro: 'Deck não encontrado.' });
     const mus = db.prepare('SELECT * FROM matchups WHERE deck_id=? ORDER BY ordem, id').all(d.id).map(muParaJson);
