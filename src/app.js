@@ -268,13 +268,22 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json(rows.map(partidaJson));
   });
 
-  function lerPartida(b) {
+  function lerPartida(b, userId) {
     const erros = [];
     const games = (Array.isArray(b.games) ? b.games : [])
       .map(g => ({ inicio: g.inicio === 'draw' ? 'draw' : 'play', res: ['V', 'D', 'E'].includes(g.res) ? g.res : null }))
       .filter(g => g.res);
     if (!games.length || games.length > 3) erros.push('Registre de 1 a 3 games.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.data || '')) erros.push('Informe a data.');
+    // Partida de evento: nome e data vêm do evento, e a rodada precisa existir nele.
+    let data = b.data, evento = String(b.evento || '').trim(), evento_id = null, rodada = null;
+    if (b.evento_id) {
+      const ev = db.prepare('SELECT * FROM eventos WHERE id=? AND user_id=?').get(Number(b.evento_id), userId);
+      rodada = Number(b.rodada);
+      if (!ev) erros.push('Evento não encontrado.');
+      else if (!Number.isInteger(rodada) || rodada < 1 || rodada > ev.rodadas) erros.push('Rodada inválida.');
+      else { evento_id = ev.id; evento = ev.nome; data = ev.data; }
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) erros.push('Informe a data.');
     const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
     const deck_id = b.deck_id ? String(b.deck_id) : null;
     if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
@@ -286,27 +295,79 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
       else if (!oponente) oponente = mu.nome;
     }
     if (!oponente) erros.push('Informe o deck do oponente.');
-    return { erros, p: { data: b.data, evento: String(b.evento || '').trim(), tipo, deck_id, matchup_id, oponente, games: JSON.stringify(games), resultado: resultadoPartida(games), notas: String(b.notas || '').trim() } };
+    return { erros, p: { data, evento, evento_id, rodada, tipo, deck_id, matchup_id, oponente, games: JSON.stringify(games), resultado: resultadoPartida(games), notas: String(b.notas || '').trim() } };
   }
 
   app.post('/api/partidas', exigir(), (req, res) => {
-    const { erros, p } = lerPartida(req.body || {});
+    const { erros, p } = lerPartida(req.body || {}, req.user.id);
     if (erros.length) return res.status(400).json({ erros });
-    const r = db.prepare(`INSERT INTO partidas (user_id,data,evento,tipo,deck_id,matchup_id,oponente,games,resultado,notas)
-      VALUES (@user_id,@data,@evento,@tipo,@deck_id,@matchup_id,@oponente,@games,@resultado,@notas)`).run({ ...p, user_id: req.user.id });
-    res.status(201).json({ id: Number(r.lastInsertRowid) });
+    try {
+      const r = db.prepare(`INSERT INTO partidas (user_id,data,evento,evento_id,rodada,tipo,deck_id,matchup_id,oponente,games,resultado,notas)
+        VALUES (@user_id,@data,@evento,@evento_id,@rodada,@tipo,@deck_id,@matchup_id,@oponente,@games,@resultado,@notas)`).run({ ...p, user_id: req.user.id });
+      res.status(201).json({ id: Number(r.lastInsertRowid) });
+    } catch { res.status(409).json({ erros: ['Essa rodada já tem uma partida registrada.'] }); }
   });
   app.put('/api/partidas/:pid', exigir(), (req, res) => {
-    const { erros, p } = lerPartida(req.body || {});
+    const { erros, p } = lerPartida(req.body || {}, req.user.id);
     if (erros.length) return res.status(400).json({ erros });
-    const r = db.prepare(`UPDATE partidas SET data=@data,evento=@evento,tipo=@tipo,deck_id=@deck_id,matchup_id=@matchup_id,oponente=@oponente,
-      games=@games,resultado=@resultado,notas=@notas WHERE id=@id AND user_id=@user_id`).run({ ...p, id: req.params.pid, user_id: req.user.id });
-    if (!r.changes) return res.status(404).json({ erros: ['Partida não encontrada.'] });
-    res.json({ ok: true });
+    try {
+      const r = db.prepare(`UPDATE partidas SET data=@data,evento=@evento,evento_id=@evento_id,rodada=@rodada,tipo=@tipo,deck_id=@deck_id,matchup_id=@matchup_id,oponente=@oponente,
+        games=@games,resultado=@resultado,notas=@notas WHERE id=@id AND user_id=@user_id`).run({ ...p, id: req.params.pid, user_id: req.user.id });
+      if (!r.changes) return res.status(404).json({ erros: ['Partida não encontrada.'] });
+      res.json({ ok: true });
+    } catch { res.status(409).json({ erros: ['Essa rodada já tem uma partida registrada.'] }); }
   });
   app.delete('/api/partidas/:pid', exigir(), (req, res) => {
     const r = db.prepare('DELETE FROM partidas WHERE id=? AND user_id=?').run(req.params.pid, req.user.id);
     if (!r.changes) return res.status(404).json({ erro: 'Partida não encontrada.' });
+    res.json({ ok: true });
+  });
+
+  // ---------- Eventos (cada jogador vê só os seus) ----------
+  function lerEvento(b) {
+    const erros = [];
+    const nome = String(b.nome || '').trim();
+    if (!nome) erros.push('Informe o nome do evento.');
+    if (nome.length > 80) erros.push('O nome do evento aceita no máximo 80 caracteres.');
+    const rodadas = Number(b.rodadas);
+    if (!Number.isInteger(rodadas) || rodadas < 1 || rodadas > 30) erros.push('Informe a quantidade de rodadas, de 1 a 30.');
+    return { erros, nome, rodadas };
+  }
+  const SOMA_EV = `COUNT(p.id) jogadas, COALESCE(SUM(p.resultado='V'),0) v, COALESCE(SUM(p.resultado='D'),0) d, COALESCE(SUM(p.resultado='E'),0) e`;
+  app.get('/api/eventos', exigir(), (req, res) => {
+    res.json(db.prepare(`SELECT ev.*, ${SOMA_EV} FROM eventos ev LEFT JOIN partidas p ON p.evento_id=ev.id
+      WHERE ev.user_id=? GROUP BY ev.id ORDER BY ev.data DESC, ev.id DESC LIMIT 200`).all(req.user.id));
+  });
+  app.post('/api/eventos', exigir(), (req, res) => {
+    const { erros, nome, rodadas } = lerEvento(req.body || {});
+    if (erros.length) return res.status(400).json({ erros });
+    // A data é a do dia em que o evento é criado; o navegador manda a data local, senão vale a do servidor.
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(req.body.data || '') ? req.body.data : new Date().toISOString().slice(0, 10);
+    const r = db.prepare('INSERT INTO eventos (user_id,nome,data,rodadas) VALUES (?,?,?,?)').run(req.user.id, nome, data, rodadas);
+    res.status(201).json({ id: Number(r.lastInsertRowid) });
+  });
+  app.get('/api/eventos/:id', exigir(), (req, res) => {
+    const ev = db.prepare(`SELECT ev.*, ${SOMA_EV} FROM eventos ev LEFT JOIN partidas p ON p.evento_id=ev.id
+      WHERE ev.id=? AND ev.user_id=? GROUP BY ev.id`).get(req.params.id, req.user.id);
+    if (!ev) return res.status(404).json({ erro: 'Evento não encontrado.' });
+    const partidas = db.prepare(`SELECT p.*, d.nome deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
+      WHERE p.evento_id=? ORDER BY p.rodada`).all(ev.id).map(partidaJson);
+    res.json({ ...ev, partidas });
+  });
+  app.put('/api/eventos/:id', exigir(), (req, res) => {
+    const { erros, nome, rodadas } = lerEvento(req.body || {});
+    const ev = db.prepare('SELECT id FROM eventos WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
+    if (!ev) return res.status(404).json({ erros: ['Evento não encontrado.'] });
+    const maior = db.prepare('SELECT COALESCE(MAX(rodada),0) m FROM partidas WHERE evento_id=?').get(ev.id).m;
+    if (!erros.length && rodadas < maior) erros.push(`Já existe partida registrada na rodada ${maior}. Apague-a antes de diminuir as rodadas.`);
+    if (erros.length) return res.status(400).json({ erros });
+    db.prepare('UPDATE eventos SET nome=?, rodadas=? WHERE id=?').run(nome, rodadas, ev.id);
+    db.prepare('UPDATE partidas SET evento=? WHERE evento_id=?').run(nome, ev.id);
+    res.json({ ok: true });
+  });
+  app.delete('/api/eventos/:id', exigir(), (req, res) => {
+    const r = db.prepare('DELETE FROM eventos WHERE id=? AND user_id=?').run(req.params.id, req.user.id); // apaga as partidas dele também
+    if (!r.changes) return res.status(404).json({ erro: 'Evento não encontrado.' });
     res.json({ ok: true });
   });
 

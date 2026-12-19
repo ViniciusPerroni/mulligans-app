@@ -207,3 +207,42 @@ test('gerenciar usuários é só do dono, mesmo para outro admin', async () => {
   assert.equal((await fetch(base + '/api/usuarios', { headers: dono })).status, 200);
   assert.equal((await (await fetch(base + '/api/eu', { headers: dono })).json()).user.gerencia, true);
 });
+
+test('eventos: nome e rodadas, uma partida por rodada, cada jogador só vê os seus', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  assert.equal((await j('POST', '/api/eventos', { nome: '', rodadas: 4 })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { nome: 'Liga', rodadas: 0 })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { nome: 'Liga', rodadas: 31 })).status, 400);
+  const c = await j('POST', '/api/eventos', { nome: 'Liga da loja', rodadas: 3, data: '2026-12-19' });
+  assert.equal(c.status, 201);
+  const id = c.json.id;
+
+  const jogo = (rodada, res = 'V') => ({ evento_id: id, rodada, deck_id: 'spy-walls', oponente: 'Elves', games: [{ inicio: 'play', res }, { inicio: 'draw', res }] });
+  const r1 = await j('POST', '/api/partidas', { ...jogo(1), data: '1999-01-01', evento: 'ignorado' });
+  assert.equal(r1.status, 201);
+  assert.equal((await j('POST', '/api/partidas', jogo(1))).status, 409);   // rodada repetida
+  assert.equal((await j('POST', '/api/partidas', jogo(4))).status, 400);   // fora das rodadas
+  assert.equal((await j('POST', '/api/partidas', jogo(2, 'D'))).status, 201);
+
+  const ev = (await j('GET', `/api/eventos/${id}`)).json;
+  assert.equal(ev.partidas.length, 2);
+  assert.equal(ev.partidas[0].data, '2026-12-19');   // data e nome vêm do evento
+  assert.equal(ev.partidas[0].evento, 'Liga da loja');
+  assert.deepEqual([ev.v, ev.d, ev.jogadas], [1, 1, 2]);
+  assert.equal((await j('GET', '/api/eventos')).json[0].jogadas, 2);
+
+  assert.equal((await j('PUT', `/api/eventos/${id}`, { nome: 'Liga', rodadas: 1 })).status, 400); // há partida na rodada 2
+  assert.equal((await j('PUT', `/api/eventos/${id}`, { nome: 'Liga nova', rodadas: 5 })).status, 200);
+  assert.equal((await j('GET', `/api/eventos/${id}`)).json.partidas[0].evento, 'Liga nova');
+
+  // Outro jogador não vê nem usa o evento.
+  const a = cliente();
+  await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  assert.equal((await a('GET', `/api/eventos/${id}`)).status, 404);
+  assert.equal((await a('POST', '/api/partidas', jogo(3))).status, 400);
+  assert.equal((await a('DELETE', `/api/eventos/${id}`)).status, 404);
+
+  assert.equal((await j('DELETE', `/api/eventos/${id}`)).status, 200);
+  assert.equal((await j('GET', '/api/partidas')).json.some(p => p.evento_id === id), false); // as partidas dele também foram
+});

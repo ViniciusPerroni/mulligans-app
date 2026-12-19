@@ -51,7 +51,10 @@ const rotas = [
   [/^cadastro$/, cadastro],
   [/^conta$/, conta],
   [/^partidas$/, partidas],
-  [/^partida\/(nova|\d+)$/, editarPartida],
+  [/^partida\/(nova|\d+)$/, (pid) => editarPartida(pid)],
+  [/^evento\/novo$/, novoEvento],
+  [/^evento\/(\d+)$/, verEvento],
+  [/^evento\/(\d+)\/rodada\/(\d+)$/, rodadaEvento],
   [/^editar\/([^/]+)$/, editarDeck],
   [/^editar\/([^/]+)\/mu\/(novo|\d+)$/, editarMatchup],
   [/^usuarios$/, usuarios],
@@ -335,31 +338,41 @@ async function conta() {
 // ---------------- Partidas ----------------
 const TIPOS = { regular: 'Regular', competitivo: 'Competitivo', casual: 'Casual', online: 'Online' };
 const COR_RES = { V: 'var(--ok)', D: 'var(--red)', E: '#888' };
+const dataBR = (d) => String(d).split('-').reverse().join('/');
 const pct = (s) => (s.n ? Math.round(100 * s.v / s.n) : 0) + '%';
 
 async function partidas() {
   if (!eu) { location.hash = '#/entrar'; return; }
-  topo('Minhas partidas');
-  const [ps, st] = await Promise.all([api('GET', '/api/partidas'), api('GET', '/api/estatisticas')]);
+  topo('Registro de partidas');
+  const [todas, st, evs] = await Promise.all([api('GET', '/api/partidas'), api('GET', '/api/estatisticas'), api('GET', '/api/eventos')]);
+  const ps = todas.filter(p => !p.evento_id);   // avulsas; as de evento aparecem dentro do evento
   const g = st.geral;
   tela.innerHTML = `
-    <div class="bar"><a class="btn" href="#/partida/nova">+ Registrar partida</a></div>
+    <div class="hub" style="margin-top:4px">
+      <a class="grande" href="#/evento/novo"><span class="ic" aria-hidden="true">🏆</span><b>Criar evento</b><span>Nome, rodadas e uma partida por rodada</span></a>
+      <a class="grande" href="#/partida/nova"><span class="ic" aria-hidden="true">⚔️</span><b>Partida avulsa</b><span>Registrar uma partida solta</span></a>
+    </div>
     <div class="st"><div><b>${g.n || 0}</b><span>partidas</span></div><div><b>${g.v || 0}</b><span>vitórias</span></div>
       <div><b>${g.d || 0}</b><span>derrotas</span></div><div><b>${pct(g)}</b><span>de vitórias</span></div></div>
     ${st.porDeck.length ? `<details class="sum" open><summary>Por deck</summary><table class="tb">
       <tr><th>Deck</th><th>V-D-E</th><th>%</th></tr>${st.porDeck.map(d => `<tr><td>${esc(d.nome || 'Sem deck')}</td><td>${d.v}-${d.d}-${d.e}</td><td>${pct(d)}</td></tr>`).join('')}</table>
       <p class="mt">O histórico contra cada oponente aparece no cartão do matchup, dentro do guia do deck.</p></details>` : ''}
+    ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
+      <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
+      <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
+    ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
       <span><b>${esc(p.deck_nome || 'Sem deck')} × ${esc(p.oponente)}</b>
-      <small>${esc(p.data.split('-').reverse().join('/'))} · ${esc(TIPOS[p.tipo])}${p.evento ? ' · ' + esc(p.evento) : ''} · ${p.games.map(x => x.res).join(' ')}</small></span></a>`).join('')
-      || '<p class="mt">Nenhuma partida registrada ainda.</p>'}`;
+      <small>${esc(dataBR(p.data))} · ${esc(TIPOS[p.tipo])}${p.evento ? ' · ' + esc(p.evento) : ''} · ${p.games.map(x => x.res).join(' ')}</small></span></a>`).join('')
+      || (evs.length ? '' : '<p class="mt">Nenhum evento nem partida registrados ainda.</p>')}`;
 }
 
-async function editarPartida(pid) {
+async function editarPartida(pid, ctx = null) {
   if (!eu) { location.hash = '#/entrar'; return; }
   const nova = pid === 'nova';
-  topo(nova ? 'Nova partida' : 'Editar partida', '#/partidas');
+  const volta = ctx ? '#/evento/' + ctx.evento.id : '#/partidas';
+  topo(ctx ? `Rodada ${ctx.rodada}` : nova ? 'Partida avulsa' : 'Editar partida', volta);
   const ds = await decks();
   let p = { data: hojeISO(), tipo: 'regular', evento: '', deck_id: localStorage.getItem('ultimoDeck') || ds[0]?.id || '', matchup_id: null, oponente: '', games: [{ inicio: 'play', res: null }, { inicio: 'draw', res: null }, { inicio: 'play', res: null }], notas: '' };
   if (!nova) {
@@ -368,9 +381,11 @@ async function editarPartida(pid) {
     p = { ...achada, games: [...achada.games, ...Array(3).fill(null).map(() => ({ inicio: 'play', res: null }))].slice(0, 3) };
   }
   tela.innerHTML = `<form class="form" id="fm">
-    <div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(p.data)}" required></div>
+    ${ctx ? `<p style="margin:0 0 4px"><b>${esc(ctx.evento.nome)}</b><br><span class="mt" style="margin:0">Rodada ${ctx.rodada} de ${ctx.evento.rodadas} · ${dataBR(ctx.evento.data)}</span></p>
+    <input type="hidden" name="data" value="${esc(ctx.evento.data)}"><input type="hidden" name="evento" value="${esc(ctx.evento.nome)}">
+    <label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(p.data)}" required></div>
       <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
-    <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">
+    <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">`}
     <label for="deck_id">Meu deck</label><select id="deck_id" name="deck_id"><option value="">Outro deck</option>${ds.map(d => `<option value="${esc(d.id)}"${p.deck_id === d.id ? ' selected' : ''}>${esc(d.nome)}</option>`).join('')}</select>
     <label for="mu">Deck do oponente</label><select id="mu"></select>
     <input id="oponente" name="oponente" placeholder="Nome do deck do oponente" style="margin-top:6px" value="${esc(p.matchup_id ? '' : p.oponente)}">
@@ -402,17 +417,76 @@ async function editarPartida(pid) {
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const corpo = { ...f, matchup_id: $('#mu').value || null, oponente: $('#mu').value ? '' : f.oponente, games: games.filter(g => g.res) };
+    const corpo = { ...f, matchup_id: $('#mu').value || null, oponente: $('#mu').value ? '' : f.oponente, games: games.filter(g => g.res),
+      ...(ctx ? { evento_id: ctx.evento.id, rodada: ctx.rodada } : {}) };
     try {
       await api(nova ? 'POST' : 'PUT', nova ? '/api/partidas' : '/api/partidas/' + pid, corpo);
       if (f.deck_id) localStorage.setItem('ultimoDeck', f.deck_id);
-      avisar('Partida salva.'); location.hash = '#/partidas';
+      avisar('Partida salva.'); location.hash = volta;
     } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
   };
   if (!nova) $('#del').onclick = async () => {
     if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar exclusão'; return; }
-    await api('DELETE', '/api/partidas/' + pid); avisar('Partida excluída.'); location.hash = '#/partidas';
+    await api('DELETE', '/api/partidas/' + pid); avisar('Partida excluída.'); location.hash = volta;
   };
+}
+
+// ---------------- Eventos ----------------
+function novoEvento() {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  topo('Novo evento', '#/partidas');
+  tela.innerHTML = `<form class="form" id="fm">
+    <label for="nome">Nome do evento</label><input id="nome" name="nome" maxlength="80" placeholder="Ex.: Liga da loja" autocomplete="off" required>
+    <label for="rodadas">Quantidade de rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" placeholder="Ex.: 4" required>
+    <p class="mt">O evento é salvo com a data de hoje, ${dataBR(hojeISO())}. Depois você registra uma partida por rodada.</p>
+    <div id="er"></div><div class="acoes"><button class="btn" type="submit">Criar evento</button></div></form>`;
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { const r = await api('POST', '/api/eventos', { nome: f.nome, rodadas: Number(f.rodadas), data: hojeISO() }); location.hash = '#/evento/' + r.id; }
+    catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+}
+
+async function verEvento(id) {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  const ev = await api('GET', '/api/eventos/' + id);
+  topo(ev.nome, '#/partidas');
+  const porRodada = Object.fromEntries(ev.partidas.map(p => [p.rodada, p]));
+  tela.innerHTML = `<p class="mt" style="margin:0 0 10px">${dataBR(ev.data)} · ${ev.jogadas} de ${ev.rodadas} rodadas registradas</p>
+    <div class="st"><div><b>${ev.v}</b><span>vitórias</span></div><div><b>${ev.d}</b><span>derrotas</span></div>
+      <div><b>${ev.e}</b><span>empates</span></div><div><b>${pct({ n: ev.jogadas, v: ev.v })}</b><span>de vitórias</span></div></div>
+    ${Array.from({ length: ev.rodadas }, (_, i) => {
+      const n = i + 1, p = porRodada[n];
+      return p ? `<a class="pt" href="#/evento/${ev.id}/rodada/${n}" style="--k:${COR_RES[p.resultado]}"><span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
+        <span><b>R${n} · ${esc(p.deck_nome || 'Sem deck')} × ${esc(p.oponente)}</b><small>${p.games.map(x => x.res).join(' ')}</small></span></a>`
+        : `<a class="pt" href="#/evento/${ev.id}/rodada/${n}" style="--k:var(--ln)"><span class="r" style="color:var(--mut)">${n}</span>
+        <span><b>Rodada ${n}</b><small>Toque para registrar a partida</small></span></a>`;
+    }).join('')}
+    <details class="sum"><summary>Editar evento</summary><form id="fe">
+      <label for="nome">Nome</label><input id="nome" name="nome" maxlength="80" value="${esc(ev.nome)}" required>
+      <label for="rodadas">Rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" value="${ev.rodadas}" required>
+      <div id="er"></div><div class="acoes" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="submit">Salvar</button>
+      <button class="btn sec" type="button" id="del">Excluir evento</button></div></form></details>`;
+  $('#fe').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await api('PUT', '/api/eventos/' + id, { nome: f.nome, rodadas: Number(f.rodadas) }); avisar('Evento salvo.'); rotear(); }
+    catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+  $('#del').onclick = async () => {
+    if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar: apagar evento e suas partidas'; return; }
+    await api('DELETE', '/api/eventos/' + id); avisar('Evento excluído.'); location.hash = '#/partidas';
+  };
+}
+
+async function rodadaEvento(eid, n) {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  const ev = await api('GET', '/api/eventos/' + eid);
+  const rodada = Number(n);
+  if (rodada < 1 || rodada > ev.rodadas) throw new Error('Essa rodada não existe neste evento.');
+  const existente = ev.partidas.find(p => p.rodada === rodada);
+  return editarPartida(existente ? String(existente.id) : 'nova', { evento: ev, rodada });
 }
 
 // ---------------- Editor de guias ----------------

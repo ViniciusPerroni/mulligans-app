@@ -72,6 +72,20 @@ const MIGRACOES = [
    ALTER TABLE users ADD COLUMN nick_melee TEXT NOT NULL DEFAULT '';
    ALTER TABLE users ADD COLUMN equipe TEXT NOT NULL DEFAULT '';
    ALTER TABLE users ADD COLUMN foto TEXT NOT NULL DEFAULT '';`,
+  // Eventos: o jogador cria o evento com nome e número de rodadas (data = dia da criação) e registra uma partida por rodada.
+  // Partida avulsa continua sendo a que tem evento_id vazio.
+  `CREATE TABLE eventos (
+     id INTEGER PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     nome TEXT NOT NULL,
+     data TEXT NOT NULL,
+     rodadas INTEGER NOT NULL CHECK (rodadas BETWEEN 1 AND 30),
+     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+   );
+   CREATE INDEX eventos_user ON eventos(user_id, data);
+   ALTER TABLE partidas ADD COLUMN evento_id INTEGER REFERENCES eventos(id) ON DELETE CASCADE;
+   ALTER TABLE partidas ADD COLUMN rodada INTEGER;
+   CREATE UNIQUE INDEX partidas_rodada ON partidas(evento_id, rodada) WHERE evento_id IS NOT NULL;`,
 ];
 
 export function abrirBanco(arquivo) {
