@@ -374,7 +374,7 @@ async function editarPartida(pid, ctx = null) {
   const volta = ctx ? '#/evento/' + ctx.evento.id : '#/partidas';
   topo(ctx ? `Rodada ${ctx.rodada}` : nova ? 'Partida avulsa' : 'Editar partida', volta);
   const [ds, nomes] = await Promise.all([decks(), api('GET', '/api/nomes-decks')]);
-  let p = { data: hojeISO(), tipo: 'regular', evento: '', meu_deck: '', deck_id: localStorage.getItem('ultimoDeck') || ds[0]?.id || '', matchup_id: null, oponente: '', games: [{ inicio: 'play', res: null }, { inicio: 'draw', res: null }, { inicio: 'play', res: null }], notas: '' };
+  let p = { data: hojeISO(), tipo: 'regular', evento: '', meu_deck: '', deck_id: '', matchup_id: null, oponente: '', games: [{ inicio: 'play', res: null }, { inicio: 'draw', res: null }, { inicio: 'play', res: null }], notas: '' };
   if (!nova) {
     const achada = (await api('GET', '/api/partidas')).find(x => x.id === Number(pid));
     if (!achada) throw new Error('Partida não encontrada.');
@@ -425,7 +425,6 @@ async function editarPartida(pid, ctx = null) {
       games: games.filter(g => g.res), ...(ctx ? { evento_id: ctx.evento.id, rodada: ctx.rodada } : {}) };
     try {
       await api(nova ? 'POST' : 'PUT', nova ? '/api/partidas' : '/api/partidas/' + pid, corpo);
-      if (dk) localStorage.setItem('ultimoDeck', dk.id);
       avisar('Partida salva.'); location.hash = volta;
     } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
   };
