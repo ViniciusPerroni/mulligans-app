@@ -15,7 +15,8 @@ test('grafias diferentes viram o mesmo nome oficial', () => {
 test('variações entre parênteses são preservadas', () => {
   assert.equal(nomeOficial('UB Faerie (lista tradicional)'), 'Dimir Faeries (lista tradicional)');
   assert.equal(nomeOficial('Mono Blue Fae (plano alternativo)'), 'Mono Blue Faeries (plano alternativo)');
-  assert.equal(nomeOficial('Dimir Faeries (mirror)'), 'Dimir Faeries (mirror)');
+  assert.equal(nomeOficial('Dimir Faeries (mirror)'), 'Dimir Faeries');
+  assert.equal(nomeOficial('Mono Red Madness (Mirror)'), 'Mono Red Madness');
 });
 
 test('nome desconhecido não é alterado', () => {

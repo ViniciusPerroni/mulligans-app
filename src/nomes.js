@@ -40,7 +40,8 @@ for (const [oficial, apelidos] of Object.entries(OFICIAIS)) {
 // Devolve o nome oficial. Nome desconhecido volta como veio (só sem espaços sobrando).
 // Variações entre parênteses são preservadas: "UB Faerie (lista tradicional)" -> "Dimir Faeries (lista tradicional)".
 export function nomeOficial(nome) {
-  const n = String(nome ?? '').replace(/\s+/g, ' ').trim();
+  // "(mirror)" é o mesmo deck jogado contra si mesmo: o nome é o do próprio deck.
+  const n = String(nome ?? '').replace(/\s+/g, ' ').replace(/\s*\(mirror\)\s*$/i, '').trim();
   if (!n) return n;
   const direto = MAPA.get(chave(n));
   if (direto) return direto;

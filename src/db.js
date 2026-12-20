@@ -91,6 +91,9 @@ const MIGRACOES = [
   `ALTER TABLE partidas ADD COLUMN meu_deck TEXT NOT NULL DEFAULT '';`,
   // Padroniza nomes de decks repetidos (ex.: Dimir Faeries / UB Faerie) nos matchups e nas partidas já registradas.
   padronizarNomes,
+  // Tira o "(mirror)" dos nomes (é o mesmo deck jogado contra si mesmo) e liga as partidas soltas ao matchup do guia.
+  // Mesma função da anterior: ela pode rodar de novo sem estragar nada.
+  padronizarNomes,
 ];
 
 // Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.
@@ -107,7 +110,7 @@ function padronizarNomes(db) {
   for (const p of db.prepare('SELECT id, deck_id, matchup_id, oponente, meu_deck FROM partidas').all()) {
     const op = nomeOficial(p.oponente);
     let mid = p.matchup_id;
-    if (!mid && p.deck_id) mid = (porNome.get(p.deck_id, op) ?? porNome.get(p.deck_id, op + ' (mirror)'))?.id ?? null; // liga ao matchup do guia (ou ao espelho)
+    if (!mid && p.deck_id) mid = porNome.get(p.deck_id, op)?.id ?? null; // liga ao matchup do guia, se existir
     db.prepare('UPDATE partidas SET oponente=?, meu_deck=?, matchup_id=? WHERE id=?').run(op, nomeOficial(p.meu_deck), mid, p.id);
   }
 }
