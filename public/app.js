@@ -52,6 +52,8 @@ const rotas = [
   [/^conta$/, conta],
   [/^partidas$/, partidas],
   [/^partida\/(nova|\d+)$/, (pid) => editarPartida(pid)],
+  [/^jogadores$/, jogadores],
+  [/^jogador\/(\d+)$/, verJogador],
   [/^evento\/novo$/, novoEvento],
   [/^evento\/(\d+)$/, verEvento],
   [/^evento\/(\d+)\/rodada\/(\d+)$/, rodadaEvento],
@@ -104,7 +106,7 @@ function renderBarra() {
   $('#barra').innerHTML = `<div class="lado">${menu}${voltar}</div><h1 id="titulo">${esc(tituloAtual)}</h1><div class="lado dir">${logo}</div>` + (eu ? `
     <nav id="menu" hidden aria-label="Menu">
       <a class="mi mi-perfil" href="#/conta">${avatarHTML(eu.nome, eu.foto, 40)}<span style="min-width:0"><b>${esc(eu.nome)}</b><small>Editar perfil</small></span></a><hr>
-      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}
+      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/jogadores', 'Jogadores')}
       ${eu.gerencia ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
     </nav>` : '');
 }
@@ -432,6 +434,27 @@ async function editarPartida(pid, ctx = null) {
     if ($('#del').dataset.conf !== '1') { $('#del').dataset.conf = '1'; $('#del').textContent = 'Confirmar exclusão'; return; }
     await api('DELETE', '/api/partidas/' + pid); avisar('Partida excluída.'); location.hash = volta;
   };
+}
+
+// ---------------- Jogadores (só leitura) ----------------
+async function jogadores() {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  topo('Jogadores');
+  const js = await api('GET', '/api/jogadores');
+  tela.innerHTML = js.map(j => `<a class="pt" href="#/jogador/${j.id}" style="--k:var(--red)">${avatarHTML(j.nome, j.foto, 48)}
+    <span><b>${esc(j.nome)}</b>${j.id === eu.id ? '<small>Você</small>' : ''}</span></a>`).join('') || '<p class="mt">Nenhum jogador ainda.</p>';
+}
+
+async function verJogador(id) {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  const j = await api('GET', '/api/jogadores/' + id);
+  topo('Jogador', '#/jogadores');
+  const campos = [...CAMPOS_PERFIL, ['equipe', 'Equipe que joga']].filter(([k]) => j[k]);
+  tela.innerHTML = `<div class="form" style="text-align:center">${avatarHTML(j.nome, j.foto, 120)}
+    <h2 style="margin:12px 0 0">${esc(j.nome)}</h2></div>
+    ${campos.length ? `<div class="form">${campos.map(([k, r]) => `<label>${r}</label><div style="font-size:16px">${esc(j[k])}</div>`).join('')}</div>`
+      : '<p class="mt">Este jogador ainda não preencheu o perfil.</p>'}
+    ${j.id === eu.id ? '<div class="bar"><a class="btn" href="#/conta">Editar meu perfil</a></div>' : ''}`;
 }
 
 // ---------------- Eventos ----------------

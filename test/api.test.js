@@ -266,3 +266,24 @@ test('partida com deck sem guia: nome livre, estatística por deck e sugestões'
   assert.ok(nomes.includes('Mono Blue Terror') && nomes.includes('Spy Walls') && nomes.includes('Elves'));
   assert.equal((await cliente()('GET', '/api/nomes-decks')).status, 401);
 });
+
+test('jogadores: todo logado vê o perfil dos outros, sem e-mail e sem pendentes', async () => {
+  assert.equal((await cliente()('GET', '/api/jogadores')).status, 401);
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  await j('PUT', '/api/perfil', { nick_arena: 'ArenaFan', equipe: 'Mulligans' });
+  const e = cliente();
+  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  await e('POST', '/api/cadastro', { email: 'pendente@teste.com', nome: 'Pendente', senha: '12345678' });
+  const lista = (await e('GET', '/api/jogadores')).json;
+  const jog = lista.find(u => u.nome === 'Jogador');
+  assert.ok(jog);
+  assert.equal(lista.some(u => u.nome === 'Pendente'), false);
+  assert.equal(JSON.stringify(lista).includes('@teste.com'), false);
+  const perfil = (await e('GET', `/api/jogadores/${jog.id}`)).json;
+  assert.equal(perfil.nick_arena, 'ArenaFan');
+  assert.equal(perfil.equipe, 'Mulligans');
+  assert.equal('email' in perfil, false);
+  const pend = db.prepare(`SELECT id FROM users WHERE email='pendente@teste.com'`).get().id;
+  assert.equal((await e('GET', `/api/jogadores/${pend}`)).status, 404);
+});

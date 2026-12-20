@@ -108,6 +108,16 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json(lerPerfil(req.user.id));
   });
 
+  // ---------- Jogadores (todo logado vê o perfil dos outros, só leitura; sem e-mail) ----------
+  app.get('/api/jogadores', exigir(), (_req, res) => {
+    res.json(db.prepare('SELECT id,nome,foto FROM users WHERE aprovado=1 ORDER BY nome COLLATE NOCASE').all());
+  });
+  app.get('/api/jogadores/:id', exigir(), (req, res) => {
+    const u = db.prepare(`SELECT id,nome,foto,${CAMPOS_PERFIL.join(',')} FROM users WHERE id=? AND aprovado=1`).get(req.params.id);
+    if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
+    res.json(u);
+  });
+
   // ---------- Usuários (admin) ----------
   app.get('/api/usuarios', exigirDono, (_req, res) => {
     res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
