@@ -38,6 +38,9 @@ const GLIFOS = {
   subida: () => `<path d="M32 47V28M23.5 36L32 27.5L40.5 36" ${traco} stroke-width="3"/><path d="M24 48H40" stroke="${VM}" stroke-width="3" stroke-linecap="round"/>`,
   livro: () => `<path d="M20.5 27C26 25 30 26 32 29C34 26 38 25 43.5 27V45.5C38 43.5 34 44.5 32 47.5C30 44.5 26 43.5 20.5 45.5Z" ${traco} fill="${PT}"/>
     <path d="M32 29V47" ${traco} stroke-width="2"/><path d="M24.5 32C27 31.3 29 31.5 30 32.5M24.5 37C27 36.3 29 36.5 30 37.5" stroke="${VM}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+  capitao: () => `<path d="M32 21L33.3 24.2H36.7L34 26.2L35 29.4L32 27.5L29 29.4L30 26.2L27.3 24.2H30.7Z M22.5 25.5L23.4 27.7H25.7L23.9 29L24.5 31.2L22.5 29.9L20.5 31.2L21.1 29L19.3 27.7H21.6Z M41.5 25.5L42.4 27.7H44.7L42.9 29L43.5 31.2L41.5 29.9L39.5 31.2L40.1 29L38.3 27.7H40.6Z" fill="${OU}"/>
+    <rect x="19.5" y="33.5" width="25" height="15" rx="2.5" fill="${BR}" stroke="${PT}" stroke-width="1.5"/>
+    <text x="32" y="46.2" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="17" fill="${VM}">C</text>`,
   // Vida de time
   bolo: () => `<path d="M24 38.5H40L37.5 47.5H26.5Z" fill="${PT}" stroke="${BR}" stroke-width="2.2" stroke-linejoin="round"/>
     <path d="M29 41V45.5M32 41V45.5M35 41V45.5" stroke="${VM}" stroke-width="1.6" stroke-linecap="round"/>
