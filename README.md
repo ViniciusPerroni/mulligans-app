@@ -43,7 +43,7 @@ Tecnologia: Node.js 24 + Express + SQLite embutido do Node (`node:sqlite`), fron
    ```
 6. Abra o app:
    - **No notebook:** <http://localhost:3000>
-   - **Para o time:** `https://mulligans.<sua-rede>.ts.net`. O nome exato aparece no painel do Tailscale, em **Machines**. A URL é fixa e continua a mesma quando o notebook reinicia.
+   - **Para o time:** `https://mulligans-app.<sua-rede>.ts.net`. O nome exato aparece no painel do Tailscale, em **Machines**. A URL é fixa e continua a mesma quando o notebook reinicia.
 
 O Docker sobe os dois serviços sozinho quando o notebook liga (`restart: unless-stopped`). No Windows, deixe o Docker Desktop configurado para iniciar com o sistema.
 

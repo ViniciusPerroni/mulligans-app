@@ -33,5 +33,5 @@ docker compose ps
 Write-Host ''
 Write-Host 'App local: http://localhost:3000' -ForegroundColor Green
 if ($comTailscale) {
-    Write-Host 'Endereco publico: veja em  docker compose logs tailscale  (https://mulligans.<sua-rede>.ts.net)' -ForegroundColor Green
+    Write-Host 'Endereco publico: veja em  docker compose logs tailscale  (https://mulligans-app.<sua-rede>.ts.net)' -ForegroundColor Green
 }

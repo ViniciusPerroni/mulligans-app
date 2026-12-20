@@ -11,7 +11,7 @@ services:
 
   tailscale:
     image: tailscale/tailscale:latest
-    hostname: mulligans          # vira https://mulligans.<sua-rede>.ts.net
+    hostname: mulligans-app      # vira https://mulligans-app.<sua-rede>.ts.net
     restart: unless-stopped
     environment:
       - TS_AUTHKEY=${TS_AUTHKEY}
