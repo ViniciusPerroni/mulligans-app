@@ -32,6 +32,16 @@ function cliente() {
   };
 }
 
+// Cliente já logado como admin (sessão criada direto no banco, sem gastar logins).
+function clienteAdmin() {
+  const id = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const cookie = `${COOKIE}=${criarSessao(db, id)}`;
+  return async (metodo, url, corpo) => {
+    const r = await fetch(base + url, { method: metodo, headers: { 'content-type': 'application/json', cookie }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+    return { status: r.status, json: await r.json().catch(() => null) };
+  };
+}
+
 test('seed importou os quatro guias', async () => {
   const c = cliente();
   assert.equal((await c('GET', '/api/decks')).status, 401);
@@ -97,8 +107,10 @@ test('jogador não edita guia; editor edita com validação', async () => {
   await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
   assert.equal((await j('POST', '/api/decks/spy-walls/matchups', { nome: 'X' })).status, 403);
 
-  const e = cliente();
-  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  const ed = cliente();
+  await ed('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  assert.equal((await ed('POST', '/api/decks/spy-walls/matchups', { nome: 'X' })).status, 403); // editar guia é só do admin
+  const e = clienteAdmin();
   const ruim = await e('POST', '/api/decks/spy-walls/matchups', { nome: 'Teste', postura: 'C', entram: ['+1 Swamp'], saem: [] });
   assert.equal(ruim.status, 400);
   assert.ok(ruim.json.erros.some(x => x.includes('iguais')));
@@ -110,8 +122,7 @@ test('jogador não edita guia; editor edita com validação', async () => {
 });
 
 test('editar a lista não pode quebrar matchups existentes', async () => {
-  const e = cliente();
-  await e('POST', '/api/entrar', { email: 'editor@teste.com', senha: 'senha-editor-123' });
+  const e = clienteAdmin();
   const d = (await e('GET', '/api/decks/spy-walls')).json;
   const lista = structuredClone(d.lista);
   lista.Sideboard = lista.Sideboard.filter(([, n]) => n !== 'Swamp');

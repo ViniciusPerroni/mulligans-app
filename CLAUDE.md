@@ -30,7 +30,7 @@ Este app é mantido por vibe coding: o dono não programa. Siga estas regras sem
 
 ## Segurança
 - Todo texto vindo da API vai para o HTML via `esc()` no `public/app.js`.
-- Rotas que alteram dados exigem login e o papel certo (`exigir('editor')`, `exigir('admin')`).
+- Rotas que alteram dados exigem login e o papel certo (`exigir('admin')`, ou `exigirDono` para o que é só do dono).
 - Partidas: cada jogador só vê e altera as próprias.
 - Pedidos POST/PUT/PATCH precisam ser JSON (proteção contra CSRF). Não remova isso.
 

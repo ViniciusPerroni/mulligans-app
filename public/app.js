@@ -182,7 +182,7 @@ async function verDeck(id) {
     <p class="up">Atualizado em ${esc(D.atualizado)}</p>
     <div class="bar">
       <a class="btn" href="#/imprimir/${esc(D.id)}">⬇ Side em PDF (A4)</a>
-      ${pode('editor') ? `<a class="btn sec" href="#/editar/${esc(D.id)}">Editar guia</a>` : ''}
+      ${pode('admin') ? `<a class="btn sec" href="#/editar/${esc(D.id)}">Editar guia</a>` : ''}
       <span class="mt" style="flex-basis:100%;margin:0">Competitivo: imprima o PDF e não use o app durante o evento.</span>
     </div>
     <details class="sum"><summary>Sobre o deck</summary><p>${esc(D.resumo)}</p>
@@ -531,7 +531,7 @@ function textoLista(t) {
 }
 
 async function editarDeck(id) {
-  if (!pode('editor') || (id === 'novo' && !eu.gerencia)) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  if (!pode('admin') || (id === 'novo' && !eu.gerencia)) { location.hash = eu ? '#/' : '#/entrar'; return; }
   const novo = id === 'novo';
   const D = novo
     ? { nome: '', formato: 'Pauper', cores: '', cor: '#e3262b', resumo: '', planos: [], chave: [], posturas: { A: ['Agressor', '#e4002b'], K: ['Controle', '#1f6fd1'] }, lista: { Criaturas: [], Mágicas: [], Terrenos: [], Sideboard: [] }, lista_fonte: '', fonte: '', matchups: [] }
@@ -594,7 +594,7 @@ async function editarDeck(id) {
 }
 
 async function editarMatchup(id, mid) {
-  if (!pode('editor')) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  if (!pode('admin')) { location.hash = eu ? '#/' : '#/entrar'; return; }
   const D = await deck(id);
   const novo = mid === 'novo';
   const m = novo ? { nome: '', postura: Object.keys(D.posturas)[0], entram: [], saem: [], dicas: [] } : D.matchups.find(x => x.id === Number(mid));
@@ -635,7 +635,7 @@ async function usuarios() {
     <table class="tb">${pend.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
     <td style="white-space:nowrap"><button class="btn peq" data-aprovar="${u.id}">Aprovar</button>
     <button class="btn peq sec" data-reprovar="${u.id}">Reprovar</button></td></tr>`).join('')}</table><br>` : '<p class="mt">Nenhum cadastro aguardando aprovação.</p>'}
-    <p class="mt" style="margin-bottom:10px">Editor pode criar e editar guias; admin também gerencia usuários e exclui decks.</p>
+    <p class="mt" style="margin-bottom:10px">Só admin edita os guias. Criar e excluir decks e gerenciar usuários é só do dono do app.</p>
     <table class="tb"><tr><th>Nome</th><th>Papel</th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
     <td><select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select></td></tr>`).join('')}</table>`;
   tela.onchange = async (e) => {

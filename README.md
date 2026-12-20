@@ -4,7 +4,7 @@ App do time Mulligans para Pauper:
 
 - **Guias de sideboard por deck:** explicação, lista, posturas e o que entra e sai em cada matchup, com dicas.
 - **PDF A4 do side** para torneio competitivo, com só o que entra e o que sai.
-- **Editor de guias** para admins e editores, com as regras conferidas automaticamente.
+- **Editor de guias** só para admins, com as regras conferidas automaticamente.
 - **Registro de partidas:** cada jogador registra as suas e vê a taxa de vitória por deck e matchup.
 
 Tecnologia: Node.js 24 + Express + SQLite embutido do Node (`node:sqlite`), front em HTML e JavaScript puro, sem etapa de build. Tudo roda num container Docker, e o Tailscale Funnel publica o app na internet com HTTPS, sem precisar de domínio.
@@ -59,8 +59,8 @@ O Docker sobe os dois serviços sozinho quando o notebook liga (`restart: unless
 ### Papéis
 
 - **jogador:** lê os guias e registra as próprias partidas.
-- **editor:** além disso, cria e edita guias.
-- **admin:** além disso, muda o papel das pessoas (tela **Usuários**) e exclui decks.
+- **editor:** igual ao jogador (o papel existe, mas não dá permissões a mais).
+- **admin:** edita os guias. Só o dono (e-mail do `ADMIN_EMAIL`) gerencia usuários e cria ou exclui decks.
 
 ## 4. Dados e backup
 
