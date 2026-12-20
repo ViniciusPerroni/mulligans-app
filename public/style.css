@@ -177,3 +177,4 @@ dialog.md .bar{margin-top:16px}
 .hr{display:flex;align-items:center;gap:8px;min-height:44px}.hl{flex:0 0 118px;font-size:14px}
 .ht{position:relative;flex:1;height:16px;background:var(--card2);border-radius:8px;overflow:hidden}.ht i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}.ht u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff9;text-decoration:none}
 .hv{flex:0 0 60px;text-align:right;line-height:1.1}.hv b{display:block;font:400 18px Anton,Impact,sans-serif}.hv small{font-size:11px;color:var(--mut)}
+.pag{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}.pag span{text-align:center;font-size:14px;line-height:1.2}.pag small{display:block;font-size:11px;color:var(--mut)}.pag .btn[disabled]{opacity:.4;cursor:default}

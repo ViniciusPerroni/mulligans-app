@@ -365,6 +365,9 @@ const COR_RES = { V: 'var(--ok)', D: 'var(--red)', E: '#888' };
 const dataBR = (d) => String(d).split('-').reverse().join('/');
 const pct = (s) => (s.n ? Math.round(100 * s.v / s.n) : 0) + '%';
 
+const EVENTOS_POR_PAGINA = 10;
+let pagEventos = 1;
+
 async function partidas() {
   if (!eu) { location.hash = '#/entrar'; return; }
   topo('Registro de partidas');
@@ -382,9 +385,7 @@ async function partidas() {
       <tr><th>Deck</th><th>V-D-E</th><th>%</th></tr>${st.porDeck.map(d => `<tr><td>${esc(d.nome || 'Sem deck')}</td><td>${d.v}-${d.d}-${d.e}</td><td>${pct(d)}</td></tr>`).join('')}</table>
       <p class="mt">O histórico contra cada oponente aparece no cartão do matchup, dentro do guia do deck.</p></details>` : ''}
     ${todas.length ? '<div class="bar"><a class="btn" href="#/estatisticas">📊 Minhas estatísticas</a><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
-    ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
-      <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
-      <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
+    ${evs.length ? '<h2 style="margin:16px 0 8px">Eventos</h2><div id="evl"></div>' : ''}
     ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
@@ -393,6 +394,29 @@ async function partidas() {
       || (evs.length ? '' : '<p class="mt">Nenhum evento nem partida registrados ainda.</p>')}`;
   const botao = $('#csv');
   if (botao) botao.onclick = () => explicarCSV(todas);
+
+  // Eventos paginados (os mais recentes primeiro); a página escolhida é lembrada ao voltar de um evento.
+  const caixa = $('#evl');
+  if (caixa) {
+    const paginas = Math.ceil(evs.length / EVENTOS_POR_PAGINA);
+    const mostrar = () => {
+      pagEventos = Math.min(Math.max(pagEventos, 1), paginas);
+      const ini = (pagEventos - 1) * EVENTOS_POR_PAGINA;
+      caixa.innerHTML = evs.slice(ini, ini + EVENTOS_POR_PAGINA).map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
+        <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
+        <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')
+        + (paginas > 1 ? `<nav class="pag" aria-label="Páginas de eventos">
+          <button class="btn sec" data-pag="-1" type="button"${pagEventos === 1 ? ' disabled' : ''}>‹ Anterior</button>
+          <span>Página ${pagEventos} de ${paginas}<small>${evs.length} eventos</small></span>
+          <button class="btn sec" data-pag="1" type="button"${pagEventos === paginas ? ' disabled' : ''}>Próxima ›</button></nav>` : '');
+    };
+    caixa.onclick = (e) => {
+      const b = e.target.closest('button[data-pag]'); if (!b || b.disabled) return;
+      pagEventos += Number(b.dataset.pag);
+      mostrar();
+    };
+    mostrar();
+  }
 }
 
 // Janela com a explicação de como abrir o CSV; o download só começa ao confirmar.
