@@ -4,7 +4,7 @@
  "formato": "Pauper",
  "cores": "Grixis (azul, preto e vermelho)",
  "atualizado": "19/12/2026",
- "fonte": "Sideboard Guide V.4 · LuffyDoChapeuDePalha, 20/03/2026 (resumo)",
+ "fonte": "Sideboard Guide V.4, 20/03/2026 (resumo)",
  "resumo": "Midrange de artefatos: terrenos-artefato e artefatos baratos reduzem o custo das mágicas com afinidade, como Myr Enforcer e Thoughtcast. O deck gera muita vantagem de cartas com Thoughtcast, Ichor Wellspring e Reckoner's Bargain, e alterna entre agressor e controle conforme o matchup.",
  "planos": [
   "Agressor: várias criaturas cedo (Myr Enforcer, Utrom Monitor, Refurbished Familiar), finalizando com Galvanic Blast e Black Mage's Rod.",
@@ -184,7 +184,7 @@
    ]
   },
   {
-   "d": "UB Faerie (Barff / Sneaky Snacker)",
+   "d": "UB Faerie (Sneaky Snacker)",
    "p": "V",
    "i": [
     "+4 Pyroblast",
