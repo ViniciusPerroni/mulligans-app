@@ -460,28 +460,19 @@ async function jogadores() {
 async function verJogador(id) {
   if (!eu) { location.hash = '#/entrar'; return; }
   const [j, cq] = await Promise.all([api('GET', '/api/jogadores/' + id), api('GET', `/api/jogadores/${id}/conquistas`)]);
-  const ganhas = resumoGanhas(cq);
   topo('Jogador', '#/jogadores');
   const campos = [...CAMPOS_PERFIL, ['equipe', 'Equipe que joga']].filter(([k]) => j[k]);
   tela.innerHTML = `<div class="form" style="text-align:center">${avatarHTML(j.nome, j.foto, 120)}
     <h2 style="margin:12px 0 0">${esc(j.nome)}</h2></div>
     ${campos.length ? `<div class="form">${campos.map(([k, r]) => `<label>${r}</label><div style="font-size:16px">${esc(j[k])}</div>`).join('')}</div>`
       : '<p class="mt">Este jogador ainda não preencheu o perfil.</p>'}
-    <h2>Conquistas</h2>
-    ${ganhas.length ? selos(ganhas, 30) : '<p class="mt">Nenhuma conquista ainda.</p>'}
-    <div class="bar" style="margin-top:12px"><a class="btn sec" href="${j.id === eu.id ? '#/conquistas' : '#/conquistas/' + j.id}">Ver todas as conquistas</a>
+    ${conquistadas(cq) || '<h2>Conquistas</h2><p class="mt">Nenhuma conquista ainda.</p>'}
+    <div class="bar" style="margin-top:12px">${j.id === eu.id ? '<a class="btn sec" href="#/conquistas">Ver o que falta conquistar</a>' : ''}
       ${pode('admin') ? `<a class="btn" href="#/conceder/${j.id}">🏅 Conceder conquista</a>` : ''}
       ${j.id === eu.id ? '<a class="btn" href="#/conta">Editar meu perfil</a>' : ''}</div>`;
 }
 
 // ---------------- Conquistas ----------------
-// Lista curta para a listagem e o perfil: concedidas primeiro, depois as automáticas já ganhas (mais altas antes).
-function resumoGanhas(c) {
-  const man = c.concedidas.map(x => ({ nome: x.nome, icone: x.icone, rotulo: x.rotulo, nivel: x.nivel }));
-  const auto = c.automaticas.filter(a => a.ganha).sort((a, b) => b.nivel - a.nivel)
-    .map(a => ({ nome: a.deck ? `${a.nome} · ${a.deck}` : a.nome, icone: a.icone, rotulo: a.rotulo, nivel: a.nivel }));
-  return [...man, ...auto];
-}
 // Fileira de selos pequenos (com o nome ao tocar/passar o mouse). `max` limita e mostra "+N".
 function selos(lista, max) {
   if (!lista?.length) return '';
@@ -499,17 +490,25 @@ function cartaoAuto(a, contagem = {}) {
   return `<div class="cq${a.ganha ? '' : ' off'}">${icone(a.icone, a.nivel, a.rotulo, 56)}
     <div><b>${esc(a.nome)}</b>${a.deck ? ` <span class="tag">${esc(a.deck)}</span>` : ''}<p>${esc(a.desc)}</p>${prog}<small>${quantos(contagem[a.codigo])}</small></div></div>`;
 }
+function cartaoConcedida(x, contagem = {}) {
+  return `<div class="cq">${icone(x.icone, x.nivel, x.rotulo, 56)}
+    <div><b>${esc(x.nome)}</b><p>${esc(x.desc)}</p><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small><small>${quantos(contagem[x.codigo])}</small></div></div>`;
+}
+// Só o que o jogador já tem: as concedidas e as automáticas já conquistadas (texto vazio se não tem nenhuma).
+function conquistadas(c) {
+  const ganhas = c.automaticas.filter(a => a.ganha);
+  return (c.concedidas.length ? `<h2>Concedidas</h2>${c.concedidas.map(x => cartaoConcedida(x, c.contagem)).join('')}` : '')
+    + (ganhas.length ? `<h2>Conquistadas</h2>${ganhas.map(a => cartaoAuto(a, c.contagem)).join('')}` : '');
+}
 async function conquistas(id) {
   const c = await api('GET', `/api/jogadores/${id}/conquistas`);
   const meu = c.jogador.id === eu.id;
   topo(meu ? 'Conquistas' : 'Conquistas', meu ? '#/' : '#/jogadores');
-  const ganhas = c.automaticas.filter(a => a.ganha);
+  const ganhas = c.automaticas.filter(a => a.ganha);   // só para contar no resumo
   const faltam = c.automaticas.filter(a => !a.ganha);
   const especiais = c.especiais.filter(m => !m.vezes);   // as concedidas que o jogador ainda não tem
   tela.innerHTML = `<p class="mt" style="margin:0 2px 10px"><b>${esc(c.jogador.nome)}</b> · ${c.concedidas.length + ganhas.length} conquista${c.concedidas.length + ganhas.length === 1 ? '' : 's'}</p>
-    ${c.concedidas.length ? `<h2>Concedidas</h2>${c.concedidas.map(x => `<div class="cq">${icone(x.icone, x.nivel, x.rotulo, 56)}
-      <div><b>${esc(x.nome)}</b><p>${esc(x.desc)}</p><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small><small>${quantos(c.contagem[x.codigo])}</small></div></div>`).join('')}` : ''}
-    ${ganhas.length ? `<h2>Conquistadas</h2>${ganhas.map(a => cartaoAuto(a, c.contagem)).join('')}` : ''}
+    ${conquistadas(c)}
     <h2>Para conquistar</h2>${faltam.map(a => cartaoAuto(a, c.contagem)).join('') || '<p class="mt">Você já tem todas as conquistas automáticas. 🔥</p>'}
     ${especiais.length ? `<h2>Conquistas especiais</h2><p class="mt" style="margin:0 2px 10px">${esc(c.obsRegistro)}</p>${especiais.map(m => `<div class="cq off">${icone(m.icone, m.nivel, m.rotulo, 56)}
       <div><b>${esc(m.nome)}</b><p><b>Como obter:</b> ${esc(m.como)}${m.link ? ` <a href="${esc(m.link.href)}" download>${esc(m.link.texto)}</a>` : ''}</p><small>${quantos(c.contagem[m.codigo])}</small></div></div>`).join('')}` : ''}
