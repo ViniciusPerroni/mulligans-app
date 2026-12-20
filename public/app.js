@@ -140,6 +140,7 @@ function home() {
       <a class="grande" href="#/guias"><span class="ic" aria-hidden="true">📖</span><b>Guias de side</b><span>O que entra e o que sai em cada matchup</span></a>
       <a class="grande" href="#/partidas"><span class="ic" aria-hidden="true">🎴</span><b>Registro de partidas</b><span>Seus resultados e estatísticas</span></a>
       <a class="grande" href="#/conta"><span class="ic" aria-hidden="true">👤</span><b>Perfil do jogador</b><span>Nicks, foto e equipe</span></a>
+      <a class="grande" href="#/jogadores"><span class="ic" aria-hidden="true">👥</span><b>Jogadores</b><span>Veja o perfil dos outros jogadores</span></a>
       ${eu.gerencia ? `<a class="grande" href="#/usuarios"><span class="ic" aria-hidden="true">🛡️</span><b>Gerenciar usuários</b><span>Aprovar cadastros e definir papéis${pendentes ? ` · ${pendentes} aguardando` : ''}</span></a>` : ''}
     </nav>`;
 }
