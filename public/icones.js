@@ -38,6 +38,25 @@ const GLIFOS = {
   subida: () => `<path d="M32 47V28M23.5 36L32 27.5L40.5 36" ${traco} stroke-width="3"/><path d="M24 48H40" stroke="${VM}" stroke-width="3" stroke-linecap="round"/>`,
   livro: () => `<path d="M20.5 27C26 25 30 26 32 29C34 26 38 25 43.5 27V45.5C38 43.5 34 44.5 32 47.5C30 44.5 26 43.5 20.5 45.5Z" ${traco} fill="${PT}"/>
     <path d="M32 29V47" ${traco} stroke-width="2"/><path d="M24.5 32C27 31.3 29 31.5 30 32.5M24.5 37C27 36.3 29 36.5 30 37.5" stroke="${VM}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+  // Vida de time
+  bolo: () => `<path d="M24 38.5H40L37.5 47.5H26.5Z" fill="${PT}" stroke="${BR}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M29 41V45.5M32 41V45.5M35 41V45.5" stroke="${VM}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M23 38.5C22.5 33 26.5 30 32 29C37.5 30 41.5 33 41 38.5Z" fill="${BR}"/>
+    <path d="M26.5 35C29 33.2 31 33.2 33 34.5" stroke="${VM}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <circle cx="32" cy="26.5" r="2.7" fill="${VM}" stroke="${BR}" stroke-width="1.4"/><path d="M32 24C32.5 22.5 34 22 35 22.5" ${traco} stroke-width="1.6"/>`,
+  espeto: () => `<path d="M32 21.5V49" ${traco} stroke-width="2"/>
+    <ellipse cx="32" cy="29.5" rx="7.5" ry="3.8" fill="${VM}" stroke="${BR}" stroke-width="2"/>
+    <ellipse cx="32" cy="37" rx="7.5" ry="3.8" fill="${FG}" stroke="${BR}" stroke-width="2"/>
+    <ellipse cx="32" cy="44.5" rx="7.5" ry="3.8" fill="${VM}" stroke="${BR}" stroke-width="2"/>
+    <path d="M32 18.5L30.4 22H33.6Z" fill="${BR}"/>`,
+  avental: () => `<path d="M27 25C27 19.5 37 19.5 37 25" ${traco} stroke-width="2"/>
+    <path d="M27 25H37V34L41.5 36.5V48.5H22.5V36.5L27 34Z" fill="${PT}" stroke="${BR}" stroke-width="2.3" stroke-linejoin="round"/>
+    <rect x="27.5" y="39.5" width="9" height="5.5" rx="1" fill="${VM}"/>
+    <path d="M32 27.5V34" stroke="${BR}" stroke-width="1.8" stroke-linecap="round"/>`,
+  festa: () => `<path d="M19.5 28.5Q32 22 44.5 28.5" ${traco} stroke-width="1.6"/>
+    <path d="M22 26.2L24.8 30.8L27.6 25.2Z M29.6 24.4L32.4 29.2L35 24.2Z M37 24.8L39.5 29.5L42 26.5Z" fill="${OU}" stroke="${PT}" stroke-width=".8"/>
+    <path d="M21.5 39L32 31L42.5 39V49H21.5Z" fill="${PT}" stroke="${BR}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M29 49V42.5H35V49" fill="${VM}" stroke="${BR}" stroke-width="1.8" stroke-linejoin="round"/>`,
 };
 
 // Escudo com coroa de chamas. `px` é o tamanho (largura); `rotulo` (opcional) vai embaixo, como "CLM".

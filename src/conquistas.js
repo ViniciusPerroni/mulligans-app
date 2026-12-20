@@ -13,6 +13,11 @@ export const MANUAIS = [
   { codigo: 'finais-clm', nome: 'Classificado às Finais da CLM', desc: 'Garantiu vaga nas finais da CLM.', icone: 'subida', rotulo: 'CLM', nivel: 2 },
   { codigo: 'campeao-clm', nome: 'Campeão CLM', desc: 'Campeão da CLM.', icone: 'trofeu', rotulo: 'CLM', nivel: 3 },
   { codigo: 'contribuidor-guias', nome: 'Contribuidor dos Guias', desc: 'Ajudou a construir os guias de side do Mulligans.', icone: 'livro', rotulo: '', nivel: 2 },
+  // Vida de time
+  { codigo: 'confeiteiro', nome: 'Confeiteiro', desc: 'Preparou uma sobremesa para um evento do time.', icone: 'bolo', rotulo: '', nivel: 1 },
+  { codigo: 'assistente-de-assador', nome: 'Assistente de Assador', desc: 'Ajudou o assador no churrasco de um evento do time.', icone: 'avental', rotulo: '', nivel: 1 },
+  { codigo: 'assador', nome: 'Assador', desc: 'Assou o churrasco de um evento do time.', icone: 'espeto', rotulo: '', nivel: 2 },
+  { codigo: 'festeiro', nome: 'Festeiro', desc: 'Organizou e sediou um evento do time.', icone: 'festa', rotulo: '', nivel: 3 },
 ];
 const COMO = {
   'top8-lg': 'Terminar entre os 8 melhores em uma etapa da Liga Gaúcha Pauper (LGP).',
@@ -22,6 +27,10 @@ const COMO = {
   'finais-clm': 'Classificar-se para as finais do Circuito Liga Magic (CLM), disputado no Liga Fest.',
   'campeao-clm': 'Ser campeão do Circuito Liga Magic (CLM), disputado no Liga Fest.',
   'contribuidor-guias': 'Enviar um guia de side para o Mulligans. Há um PDF que ensina a criar um guia.',
+  'confeiteiro': 'Fazer uma sobremesa para um evento do time.',
+  'assistente-de-assador': 'Ajudar o assador no churrasco de um evento do time.',
+  'assador': 'Assar o churrasco de um evento do time.',
+  'festeiro': 'Organizar e sediar um evento do time.',
 };
 const LINKS = { 'contribuidor-guias': { texto: 'Baixar o PDF: como criar um guia', href: '/api/como-contribuir' } };
 for (const m of MANUAIS) { m.como = COMO[m.codigo]; if (LINKS[m.codigo]) m.link = LINKS[m.codigo]; }
