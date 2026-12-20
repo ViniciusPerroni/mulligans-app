@@ -488,14 +488,16 @@ function selos(lista, max) {
   const vis = lista.slice(0, max);
   return `<div class="selos">${vis.map(c => `<span role="img" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${icone(c.icone, c.nivel, c.rotulo, 34)}</span>`).join('')}${lista.length > max ? `<span class="mais">+${lista.length - max}</span>` : ''}</div>`;
 }
-function cartaoAuto(a) {
+// "3 jogadores já têm" (só o número, sem nomes).
+const quantos = (n) => (n ? `${n} jogador${n === 1 ? '' : 'es'} já ${n === 1 ? 'tem' : 'têm'}` : 'Ninguém tem ainda');
+function cartaoAuto(a, contagem = {}) {
   const pct = a.meta ? Math.min(100, Math.round(a.atual / a.meta * 100)) : 100;
   const maximo = a.ganha && !a.proximo;
   const prog = maximo ? '<small class="okc">Nível máximo</small>'
     : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${a.meta}" aria-valuenow="${Math.min(a.atual, a.meta)}"><i style="width:${pct}%"></i></div>
        <small>${a.proximo ? esc(a.proximo) + ': ' : ''}${a.atual}/${a.meta}</small>`;
   return `<div class="cq${a.ganha ? '' : ' off'}">${icone(a.icone, a.nivel, a.rotulo, 56)}
-    <div><b>${esc(a.nome)}</b>${a.deck ? ` <span class="tag">${esc(a.deck)}</span>` : ''}<p>${esc(a.desc)}</p>${prog}</div></div>`;
+    <div><b>${esc(a.nome)}</b>${a.deck ? ` <span class="tag">${esc(a.deck)}</span>` : ''}<p>${esc(a.desc)}</p>${prog}<small>${quantos(contagem[a.codigo])}</small></div></div>`;
 }
 async function conquistas(id) {
   const c = await api('GET', `/api/jogadores/${id}/conquistas`);
@@ -503,11 +505,14 @@ async function conquistas(id) {
   topo(meu ? 'Conquistas' : 'Conquistas', meu ? '#/' : '#/jogadores');
   const ganhas = c.automaticas.filter(a => a.ganha);
   const faltam = c.automaticas.filter(a => !a.ganha);
+  const especiais = c.especiais.filter(m => !m.vezes);   // as concedidas que o jogador ainda não tem
   tela.innerHTML = `<p class="mt" style="margin:0 2px 10px"><b>${esc(c.jogador.nome)}</b> · ${c.concedidas.length + ganhas.length} conquista${c.concedidas.length + ganhas.length === 1 ? '' : 's'}</p>
     ${c.concedidas.length ? `<h2>Concedidas</h2>${c.concedidas.map(x => `<div class="cq">${icone(x.icone, x.nivel, x.rotulo, 56)}
-      <div><b>${esc(x.nome)}</b><p>${esc(x.desc)}</p><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small></div></div>`).join('')}` : ''}
-    ${ganhas.length ? `<h2>Conquistadas</h2>${ganhas.map(cartaoAuto).join('')}` : ''}
-    <h2>Para conquistar</h2>${faltam.map(cartaoAuto).join('') || '<p class="mt">Você já tem todas as conquistas automáticas. 🔥</p>'}
+      <div><b>${esc(x.nome)}</b><p>${esc(x.desc)}</p><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small><small>${quantos(c.contagem[x.codigo])}</small></div></div>`).join('')}` : ''}
+    ${ganhas.length ? `<h2>Conquistadas</h2>${ganhas.map(a => cartaoAuto(a, c.contagem)).join('')}` : ''}
+    <h2>Para conquistar</h2>${faltam.map(a => cartaoAuto(a, c.contagem)).join('') || '<p class="mt">Você já tem todas as conquistas automáticas. 🔥</p>'}
+    ${especiais.length ? `<h2>Conquistas especiais</h2><p class="mt" style="margin:0 2px 10px">${esc(c.obsRegistro)}</p>${especiais.map(m => `<div class="cq off">${icone(m.icone, m.nivel, m.rotulo, 56)}
+      <div><b>${esc(m.nome)}</b><p><b>Como obter:</b> ${esc(m.como)}${m.link ? ` <a href="${esc(m.link.href)}" download>${esc(m.link.texto)}</a>` : ''}</p><small>${quantos(c.contagem[m.codigo])}</small></div></div>`).join('')}` : ''}
     ${meu ? '' : '<p class="mt">As conquistas automáticas vêm das partidas registradas pelo jogador.</p>'}`;
 }
 

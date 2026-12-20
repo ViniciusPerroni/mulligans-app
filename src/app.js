@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COOKIE, carregarUsuario, conferirSenha, criarSessao, exigir, hashSenha, limitarTentativas, opcoesCookie } from './auth.js';
-import { MANUAIS, MANUAL_POR_CODIGO, calcularAutomaticas, concedidaParaJson, resumoGanhas } from './conquistas.js';
+import { MANUAIS, MANUAL_POR_CODIGO, OBS_REGISTRO, calcularAutomaticas, concedidaParaJson, contarConquistas, resumoGanhas } from './conquistas.js';
 import { nomeOficial } from './nomes.js';
 import { resultadoPartida, validarLista, validarMatchup } from './validate.js';
 
@@ -128,7 +128,11 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   app.get('/api/jogadores/:id/conquistas', exigir(), (req, res) => {
     const u = db.prepare('SELECT id,nome FROM users WHERE id=? AND aprovado=1').get(req.params.id);
     if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
-    res.json({ jogador: u, ...conquistasDe(u.id) });
+    const c = conquistasDe(u.id);
+    const contagem = contarConquistas(db.prepare('SELECT id FROM users WHERE aprovado=1').all().map(x => conquistasDe(x.id)));
+    // As especiais mostram como obter; "vezes" diz quantas vezes este jogador já recebeu cada uma.
+    const especiais = MANUAIS.map(m => ({ ...m, vezes: c.concedidas.filter(x => x.codigo === m.codigo).length }));
+    res.json({ jogador: u, ...c, especiais, contagem, obsRegistro: OBS_REGISTRO });
   });
   // Conceder e remover conquistas (só admin). O catálogo serve para o formulário de conceder.
   app.get('/api/conquistas/manuais', exigir('admin'), (_req, res) => res.json(MANUAIS));

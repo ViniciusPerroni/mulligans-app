@@ -128,3 +128,37 @@ test('só admin concede e remove conquistas; todo logado vê as de todos', async
   assert.equal((await admin('DELETE', `/api/jogadores/${idJog}/conquistas/${ok.json.id}`)).status, 200);
   assert.equal((await admin('GET', `/api/jogadores/${idJog}/conquistas`)).json.concedidas.length, 0);
 });
+
+test('conquistas especiais: como obter, aviso do capitão e contagem de quem já tem (sem nomes)', async () => {
+  const admin = como('admin@teste.com'), jog = como('jog@teste.com');
+  const idJog = db.prepare(`SELECT id FROM users WHERE email='jog@teste.com'`).get().id;
+  const nomeAdmin = db.prepare(`SELECT nome FROM users WHERE email='admin@teste.com'`).get().nome;
+  const idAdm = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  await admin('POST', `/api/jogadores/${idAdm}/conquistas`, { codigo: 'campeao-clm', data: '2026-11-01' });
+  await admin('POST', `/api/jogadores/${idJog}/conquistas`, { codigo: 'campeao-clm', data: '2026-11-02' });
+  await admin('POST', `/api/jogadores/${idJog}/conquistas`, { codigo: 'finais-clm', data: '2026-11-02' });
+
+  const r = (await jog('GET', `/api/jogadores/${idJog}/conquistas`)).json;
+  assert.equal(r.especiais.length, 7);
+  assert.ok(r.especiais.every(m => m.como));
+  assert.equal(r.especiais.find(m => m.codigo === 'campeao-clm').vezes, 1);
+  assert.equal(r.especiais.find(m => m.codigo === 'top8-lg').vezes, 0);
+  assert.equal(r.especiais.find(m => m.codigo === 'contribuidor-guias').link.href, '/api/como-contribuir');
+  assert.match(r.obsRegistro, /capitão do seu time/);
+
+  // Só números: 2 jogadores têm o título; 1 tem as finais. Nenhum nome de outro jogador na resposta.
+  assert.equal(r.contagem['campeao-clm'], 2);
+  assert.equal(r.contagem['finais-clm'], 1);
+  assert.equal(r.contagem['top8-lg'] ?? 0, 0);
+  assert.ok(!JSON.stringify(r).includes(nomeAdmin));
+
+  // A contagem também vale para as automáticas, contando os degraus mais baixos de quem está num mais alto.
+  const ps = Array.from({ length: 21 }, () => partida({}));
+  const ins = db.prepare(`INSERT INTO partidas (user_id,data,tipo,deck_id,oponente,games,resultado) VALUES (?,?,?,?,?,?,?)`);
+  for (const p of ps) ins.run(idJog, p.data, 'regular', 'spy-walls', 'Elves', JSON.stringify(p.games), 'V');
+  const r2 = (await jog('GET', `/api/jogadores/${idJog}/conquistas`)).json;
+  assert.equal(r2.contagem['deck-calouro'], 1);
+  assert.equal(r2.contagem['deck-piloto'], 1);
+  assert.equal(r2.contagem['deck-mestre'] ?? 0, 0);
+  assert.equal(r2.contagem['primeiro-sangue'], 1);
+});

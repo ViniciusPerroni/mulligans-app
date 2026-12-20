@@ -14,6 +14,19 @@ export const MANUAIS = [
   { codigo: 'campeao-clm', nome: 'Campeão CLM', desc: 'Campeão da CLM.', icone: 'trofeu', rotulo: 'CLM', nivel: 3 },
   { codigo: 'contribuidor-guias', nome: 'Contribuidor dos Guias', desc: 'Ajudou a construir os guias de side do Mulligans.', icone: 'livro', rotulo: '', nivel: 2 },
 ];
+const COMO = {
+  'top8-lg': 'Terminar entre os 8 melhores em uma etapa da Liga Gaúcha Pauper (LGP).',
+  'campeao-etapa-lg': 'Vencer uma etapa da Liga Gaúcha Pauper (LGP).',
+  'campeao-lgp': 'Vencer o LGP Tour, evento da Liga Gaúcha Pauper realizado em várias lojas. O campeão ganha um bye.',
+  'top8-clm': 'Terminar entre os 8 melhores no Circuito Liga Magic (CLM), disputado no Liga Fest.',
+  'finais-clm': 'Classificar-se para as finais do Circuito Liga Magic (CLM), disputado no Liga Fest.',
+  'campeao-clm': 'Ser campeão do Circuito Liga Magic (CLM), disputado no Liga Fest.',
+  'contribuidor-guias': 'Enviar um guia de side para o Mulligans. Há um PDF que ensina a criar um guia.',
+};
+const LINKS = { 'contribuidor-guias': { texto: 'Baixar o PDF: como criar um guia', href: '/api/como-contribuir' } };
+for (const m of MANUAIS) { m.como = COMO[m.codigo]; if (LINKS[m.codigo]) m.link = LINKS[m.codigo]; }
+// Quem registra as conquistas concedidas (o jogador não precisa pedir).
+export const OBS_REGISTRO = 'O capitão do seu time é o responsável por registrar essa conquista quando acontecer.';
 export const MANUAL_POR_CODIGO = new Map(MANUAIS.map(m => [m.codigo, m]));
 
 // Escadas: cada degrau vale a partir de `meta`. Um valor abaixo do primeiro degrau deixa a conquista "bloqueada".
@@ -46,11 +59,12 @@ function degrau(escada, valor, extra = {}) {
   let i = -1;
   escada.forEach((d, k) => { if (valor >= d.meta) i = k; });
   const ganha = i >= 0;
+  const obtidos = escada.slice(0, i + 1).map(d => d.codigo);
   const ref = escada[ganha ? i : 0];
   const prox = escada[i + 1] || null;
   return {
     codigo: ref.codigo, nome: ref.nome, desc: ref.desc, icone: ref.icone, nivel: ref.nivel, rotulo: ref.rotulo || '',
-    ganha, atual: valor, meta: prox ? prox.meta : ref.meta, proximo: prox ? prox.nome : null, ...extra,
+    ganha, obtidos, atual: valor, meta: prox ? prox.meta : ref.meta, proximo: prox ? prox.nome : null, ...extra,
   };
 }
 
@@ -133,4 +147,14 @@ export function resumoGanhas(automaticas, concedidas) {
     .map(a => ({ codigo: a.codigo, nome: a.deck ? `${a.nome} · ${a.deck}` : a.nome, icone: a.icone, rotulo: a.rotulo, nivel: a.nivel }));
   const man = concedidas.map(c => ({ codigo: c.codigo, nome: c.nome, icone: c.icone, rotulo: c.rotulo, nivel: c.nivel }));
   return [...man, ...auto];
+}
+
+// Quantos jogadores têm cada conquista (só números, sem nomes). porJogador: lista de { automaticas, concedidas }.
+export function contarConquistas(porJogador) {
+  const total = {};
+  for (const c of porJogador) {
+    const tem = new Set([...c.automaticas.flatMap(a => a.obtidos), ...c.concedidas.map(x => x.codigo)]);
+    for (const k of tem) total[k] = (total[k] || 0) + 1;
+  }
+  return total;
 }
