@@ -163,3 +163,16 @@ dialog.md h2{margin:0 0 10px}
 dialog.md h3{margin:14px 0 4px;font-size:16px}
 dialog.md p{margin:0 0 6px;color:var(--mut)}
 dialog.md .bar{margin-top:16px}
+.fil{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:4px 0 14px}.fil>div{flex:1 1 140px}.fil label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.fil input{width:100%;min-height:44px;font-size:16px;box-sizing:border-box}
+.eh{margin:18px 0 8px}
+.ul{display:flex;gap:6px;flex-wrap:wrap}.ul span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:400 15px Anton,Impact,sans-serif;color:#fff}
+.gm{display:flex;gap:6px;align-items:flex-end;padding:10px 8px;background:var(--card);border-radius:12px;overflow-x:auto}
+.gc{flex:1 0 38px;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.gw{height:140px;display:flex;align-items:flex-end}
+.gc small{font-size:11px;color:var(--mut);min-height:14px}.gc span{font-size:12px;margin-top:4px}
+.gb{width:100%;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}.gb i{display:block;min-height:0}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:middle}
+.hbs{background:var(--card);border-radius:12px;padding:10px}
+.hr{display:flex;align-items:center;gap:8px;min-height:44px}.hl{flex:0 0 118px;font-size:14px}
+.ht{position:relative;flex:1;height:16px;background:var(--card2);border-radius:8px;overflow:hidden}.ht i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}.ht u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff9;text-decoration:none}
+.hv{flex:0 0 60px;text-align:right;line-height:1.1}.hv b{display:block;font:400 18px Anton,Impact,sans-serif}.hv small{font-size:11px;color:var(--mut)}

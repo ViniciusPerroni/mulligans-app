@@ -2,6 +2,7 @@
 // Todo texto vindo da API passa por esc() antes de ir para o HTML.
 
 import { icone } from './icones.js';
+import { calcularEstatisticas, semestreDe } from './estatisticas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const tela = $('#tela');
@@ -53,6 +54,7 @@ const rotas = [
   [/^cadastro$/, cadastro],
   [/^conta$/, conta],
   [/^partidas$/, partidas],
+  [/^estatisticas$/, estatisticas],
   [/^partida\/(nova|\d+)$/, (pid) => editarPartida(pid)],
   [/^conquistas$/, () => conquistas(eu.id)],
   [/^conquistas\/(\d+)$/, conquistas],
@@ -382,7 +384,7 @@ async function partidas() {
     ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
       <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
       <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
-    ${todas.length ? '<div class="bar"><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
+    ${todas.length ? '<div class="bar"><a class="btn" href="#/estatisticas">📊 Minhas estatísticas</a><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
     ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
@@ -434,6 +436,63 @@ function baixarCSV(todas) {
   const a = document.createElement('a');
   a.href = url; a.download = 'mulligans-partidas-' + hojeISO() + '.csv';
   document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+// ---------------- Estatísticas do jogador ----------------
+async function estatisticas() {
+  if (!eu) { location.hash = '#/entrar'; return; }
+  topo('Minhas estatísticas', '#/partidas');
+  const todas = await api('GET', '/api/partidas');
+  const sem = semestreDe(hojeISO());
+  tela.innerHTML = `
+    <div class="fil">
+      <div><label for="de">Data inicial</label><input id="de" type="date" value="${sem.de}"></div>
+      <div><label for="ate">Data final</label><input id="ate" type="date" value="${sem.ate}"></div>
+      <button class="btn sec" id="sem" type="button">Semestre atual</button>
+      <button class="btn sec" id="tudo" type="button">Tudo</button>
+    </div>
+    <div id="est"></div>`;
+  const pc = (v, d) => (v + d ? Math.round(100 * v / (v + d)) : 0);
+  const linha = (nome, o) => `<tr><td>${esc(nome)}</td><td>${o.n}</td><td>${o.v}-${o.d}-${o.e}</td><td>${pct(o)}</td></tr>`;
+  const tabela = (cab, itens) => `<table class="tb"><tr><th>${cab}</th><th>Jogos</th><th>V-D-E</th><th>%</th></tr>${itens.join('')}</table>`;
+  const barra = (rot, v, d) => {
+    const n = v + d, p = pc(v, d);
+    return `<div class="hr"><span class="hl">${rot}</span>
+      <span class="ht" role="img" aria-label="${esc(rot)}: ${p}% de vitórias em ${n} games"><i style="width:${p}%;background:${p >= 50 ? 'var(--ok)' : 'var(--red)'}"></i><u></u></span>
+      <span class="hv"><b>${n ? p + '%' : '—'}</b><small>${v}V ${d}D</small></span></div>`;
+  };
+  const desenhar = () => {
+    const s = calcularEstatisticas(todas, $('#de').value, $('#ate').value);
+    const g = s.geral;
+    if (!g.n) { $('#est').innerHTML = '<p class="mt">Nenhuma partida nesse período.</p>'; return; }
+    const maxMes = Math.max(...s.porMes.map(m => m.n), 1);
+    const seq = s.sequencia;
+    const mus = s.porMatchup.filter(m => m.n >= 3);
+    $('#est').innerHTML = `
+      <div class="st"><div><b>${g.n}</b><span>partidas</span></div><div><b>${g.v}</b><span>vitórias</span></div>
+        <div><b>${g.d}</b><span>derrotas</span></div><div><b>${pct(g)}</b><span>de vitórias</span></div></div>
+      <div class="st"><div><b>${s.games.v}-${s.games.d}</b><span>games (V-D)</span></div><div><b>${pc(s.games.v, s.games.d)}%</b><span>games ganhos</span></div>
+        <div><b>${seq.atual && seq.sinal ? seq.atual + seq.sinal : '—'}</b><span>sequência atual</span></div><div><b>${seq.melhorVitorias}</b><span>melhor sequência de vitórias</span></div></div>
+      <h2 class="eh">Últimas ${s.ultimas.length} partidas</h2>
+      <div class="ul" role="img" aria-label="Últimas partidas: ${s.ultimas.join(' ')}">${s.ultimas.map(r => `<span style="background:${COR_RES[r]}">${r}</span>`).join('')}</div>
+      <h2 class="eh">Partidas por mês</h2>
+      <div class="gm" role="img" aria-label="Partidas por mês, vitórias e derrotas">${s.porMes.map(m => `<div class="gc">
+        <small>${m.n ? pct(m) : ''}</small>
+        <div class="gw"><div class="gb" style="height:${Math.round(100 * m.n / maxMes)}%">${m.n ? `<i style="flex:${m.v};background:var(--ok)"></i><i style="flex:${m.e};background:#888"></i><i style="flex:${m.d};background:var(--red)"></i>` : ''}</div></div>
+        <span>${esc(m.rotulo)}</span><small>${m.n || ''}</small></div>`).join('')}</div>
+      <p class="mt"><span class="lg" style="background:var(--ok)"></span>vitórias <span class="lg" style="background:var(--red)"></span>derrotas <span class="lg" style="background:#888"></span>empates. O número no topo é o % de vitórias; embaixo, o total de partidas.</p>
+      <h2 class="eh">% de games ganhos</h2>
+      <div class="hbs">${barra('Play', s.playDraw.play.v, s.playDraw.play.d)}${barra('Draw', s.playDraw.draw.v, s.playDraw.draw.d)}
+        ${barra('Game 1', s.g1.v, s.g1.d)}${barra('Pós-side (G2 e G3)', s.pos.v, s.pos.d)}</div>
+      <p class="mt">A linha branca marca 50%. Se o seu pós-side rende menos que o Game 1, vale revisar o plano de side.</p>
+      <h2 class="eh">Por deck</h2>${tabela('Deck', s.porDeck.map(d => linha(d.nome, d)))}
+      <h2 class="eh">Por matchup</h2>${mus.length ? tabela('Oponente', mus.map(m => linha(m.nome, m))) + '<p class="mt">Só oponentes com 3 partidas ou mais.</p>' : '<p class="mt">Ainda não há oponentes com 3 partidas ou mais nesse período.</p>'}
+      <h2 class="eh">Por tipo de partida</h2>${tabela('Tipo', s.porTipo.map(t => linha(TIPOS[t.nome] || t.nome, t)))}`;
+  };
+  $('#de').onchange = $('#ate').onchange = desenhar;
+  $('#sem').onclick = () => { const x = semestreDe(hojeISO()); $('#de').value = x.de; $('#ate').value = x.ate; desenhar(); };
+  $('#tudo').onclick = () => { $('#de').value = ''; $('#ate').value = ''; desenhar(); };
+  desenhar();
 }
 
 async function editarPartida(pid, ctx = null) {
