@@ -2,7 +2,7 @@
 // Todo texto vindo da API passa por esc() antes de ir para o HTML.
 
 import { icone } from './icones.js';
-import { calcularEstatisticas, semestreDe } from './estatisticas.js';
+import { calcularEstatisticas, semestreDe, nomeDoDeck } from './estatisticas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const tela = $('#tela');
@@ -448,6 +448,7 @@ async function estatisticas() {
     <div class="fil">
       <div><label for="de">Data inicial</label><input id="de" type="date" value="${sem.de}"></div>
       <div><label for="ate">Data final</label><input id="ate" type="date" value="${sem.ate}"></div>
+      <div><label for="dk">Deck</label><select id="dk"><option value="">Todos os decks</option>${[...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>
       <button class="btn sec" id="sem" type="button">Semestre atual</button>
       <button class="btn sec" id="tudo" type="button">Tudo</button>
     </div>
@@ -462,9 +463,9 @@ async function estatisticas() {
       <span class="hv"><b>${n ? p + '%' : '—'}</b><small>${v}V ${d}D</small></span></div>`;
   };
   const desenhar = () => {
-    const s = calcularEstatisticas(todas, $('#de').value, $('#ate').value);
+    const s = calcularEstatisticas(todas, $('#de').value, $('#ate').value, $('#dk').value);
     const g = s.geral;
-    if (!g.n) { $('#est').innerHTML = '<p class="mt">Nenhuma partida nesse período.</p>'; return; }
+    if (!g.n) { $('#est').innerHTML = '<p class="mt">Nenhuma partida com esses filtros.</p>'; return; }
     const maxMes = Math.max(...s.porMes.map(m => m.n), 1);
     const seq = s.sequencia;
     const mus = s.porMatchup.filter(m => m.n >= 3);
@@ -489,9 +490,9 @@ async function estatisticas() {
       <h2 class="eh">Por matchup</h2>${mus.length ? tabela('Oponente', mus.map(m => linha(m.nome, m))) + '<p class="mt">Só oponentes com 3 partidas ou mais.</p>' : '<p class="mt">Ainda não há oponentes com 3 partidas ou mais nesse período.</p>'}
       <h2 class="eh">Por tipo de partida</h2>${tabela('Tipo', s.porTipo.map(t => linha(TIPOS[t.nome] || t.nome, t)))}`;
   };
-  $('#de').onchange = $('#ate').onchange = desenhar;
+  $('#de').onchange = $('#ate').onchange = $('#dk').onchange = desenhar;
   $('#sem').onclick = () => { const x = semestreDe(hojeISO()); $('#de').value = x.de; $('#ate').value = x.ate; desenhar(); };
-  $('#tudo').onclick = () => { $('#de').value = ''; $('#ate').value = ''; desenhar(); };
+  $('#tudo').onclick = () => { $('#de').value = ''; $('#ate').value = ''; $('#dk').value = ''; desenhar(); };
   desenhar();
 }
 

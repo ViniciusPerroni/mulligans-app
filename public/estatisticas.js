@@ -24,8 +24,11 @@ function chavesMes(de, ate) {
 }
 export const rotuloMes = (k) => `${MESES[Number(k.slice(5, 7)) - 1]}/${k.slice(2, 4)}`;
 
-export function calcularEstatisticas(todas, de = '', ate = '') {
-  const ps = todas.filter(p => (!de || p.data >= de) && (!ate || p.data <= ate))
+export const nomeDoDeck = (p) => p.deck_nome || 'Sem deck';
+
+// deck vazio = todos os decks
+export function calcularEstatisticas(todas, de = '', ate = '', filtroDeck = '') {
+  const ps = todas.filter(p => (!de || p.data >= de) && (!ate || p.data <= ate) && (!filtroDeck || nomeDoDeck(p) === filtroDeck))
     .sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
   const geral = vazio();
   const games = { v: 0, d: 0 };
@@ -38,7 +41,7 @@ export function calcularEstatisticas(todas, de = '', ate = '') {
   for (const p of ps) {
     soma(geral, p.resultado);
     soma(conta(mes, p.data.slice(0, 7)), p.resultado);
-    soma(conta(deck, p.deck_nome || 'Sem deck'), p.resultado);
+    soma(conta(deck, nomeDoDeck(p)), p.resultado);
     soma(conta(tipo, p.tipo), p.resultado);
     if (p.oponente) soma(conta(mu, p.oponente), p.resultado);
     p.games.forEach((g, i) => {

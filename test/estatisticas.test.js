@@ -50,3 +50,11 @@ test('matchup e deck agrupam; sem datas usa os meses com partidas', () => {
   assert.equal(s.porDeck.find(d => d.nome === 'Terror').d, 1);
   assert.equal(calcularEstatisticas([]).geral.n, 0);
 });
+
+test('filtro por deck (vazio = todos) e "Sem deck"', () => {
+  const ps = [P('2026-07-01', 'V', g('V', 'V')), P('2026-07-02', 'D', g('D', 'D'), { deck_nome: 'Terror' }), P('2026-07-03', 'V', g('V', 'V'), { deck_nome: '' })];
+  assert.equal(calcularEstatisticas(ps, '', '', '').geral.n, 3);
+  assert.equal(calcularEstatisticas(ps, '', '', 'Terror').geral.n, 1);
+  assert.equal(calcularEstatisticas(ps, '', '', 'Sem deck').geral.v, 1);
+  assert.equal(calcularEstatisticas(ps, '2026-07-02', '', 'Faeries').geral.n, 0);
+});
