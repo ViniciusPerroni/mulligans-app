@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COOKIE, carregarUsuario, conferirSenha, criarSessao, exigir, hashSenha, limitarTentativas, opcoesCookie } from './auth.js';
+import { nomeOficial } from './nomes.js';
 import { resultadoPartida, validarLista, validarMatchup } from './validate.js';
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -296,10 +297,10 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) erros.push('Informe a data.');
     const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
     const deck_id = b.deck_id ? String(b.deck_id) : null;
-    const meu_deck = deck_id ? '' : String(b.meu_deck || '').trim().slice(0, 60);
+    const meu_deck = deck_id ? '' : nomeOficial(String(b.meu_deck || '').slice(0, 60));
     if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
     let matchup_id = b.matchup_id ? Number(b.matchup_id) : null;
-    let oponente = String(b.oponente || '').trim();
+    let oponente = nomeOficial(b.oponente);
     if (matchup_id) {
       const mu = db.prepare('SELECT nome FROM matchups WHERE id=? AND deck_id=?').get(matchup_id, deck_id);
       if (!mu) erros.push('O matchup não pertence a esse deck.');

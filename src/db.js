@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nomeOficial } from './nomes.js';
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -88,7 +89,28 @@ const MIGRACOES = [
    CREATE UNIQUE INDEX partidas_rodada ON partidas(evento_id, rodada) WHERE evento_id IS NOT NULL;`,
   // Meu deck em texto livre, para decks que não têm guia de side (quando deck_id é vazio).
   `ALTER TABLE partidas ADD COLUMN meu_deck TEXT NOT NULL DEFAULT '';`,
+  // Padroniza nomes de decks repetidos (ex.: Dimir Faeries / UB Faerie) nos matchups e nas partidas já registradas.
+  padronizarNomes,
 ];
+
+// Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.
+function padronizarNomes(db) {
+  const mus = db.prepare('SELECT id, deck_id, nome FROM matchups ORDER BY deck_id, ordem, id').all();
+  for (const m of mus) {
+    const novo = nomeOficial(m.nome);
+    if (novo !== m.nome && !mus.some(o => o !== m && o.deck_id === m.deck_id && o.nome.toLowerCase() === novo.toLowerCase())) {
+      db.prepare('UPDATE matchups SET nome=? WHERE id=?').run(novo, m.id);
+      m.nome = novo;
+    }
+  }
+  const porNome = db.prepare('SELECT id FROM matchups WHERE deck_id=? AND lower(nome)=lower(?)');
+  for (const p of db.prepare('SELECT id, deck_id, matchup_id, oponente, meu_deck FROM partidas').all()) {
+    const op = nomeOficial(p.oponente);
+    let mid = p.matchup_id;
+    if (!mid && p.deck_id) mid = (porNome.get(p.deck_id, op) ?? porNome.get(p.deck_id, op + ' (mirror)'))?.id ?? null; // liga ao matchup do guia (ou ao espelho)
+    db.prepare('UPDATE partidas SET oponente=?, meu_deck=?, matchup_id=? WHERE id=?').run(op, nomeOficial(p.meu_deck), mid, p.id);
+  }
+}
 
 export function abrirBanco(arquivo) {
   if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(arquivo), { recursive: true });
@@ -103,7 +125,7 @@ export function abrirBanco(arquivo) {
   db.exec('PRAGMA foreign_keys = ON');
   const versao = db.prepare('PRAGMA user_version').get().user_version;
   for (let i = versao; i < MIGRACOES.length; i++) {
-    db.transaction(() => { db.exec(MIGRACOES[i]); db.exec(`PRAGMA user_version = ${i + 1}`); })();
+    db.transaction(() => { const m = MIGRACOES[i]; if (typeof m === 'function') m(db); else db.exec(m); db.exec(`PRAGMA user_version = ${i + 1}`); })();
   }
   return db;
 }
@@ -126,7 +148,7 @@ export function importarSeed(db, pasta = path.join(raiz, 'seed')) {
         posturas: JSON.stringify(d.posturas || {}), lista: JSON.stringify(d.lista || {}),
         lista_fonte: d.lista_fonte || '', fonte: d.fonte || '', atualizado: d.atualizado || '', ordem,
       });
-      d.matchups.forEach((m, i) => insMu.run(d.id, m.d, m.p, JSON.stringify(m.i), JSON.stringify(m.o), JSON.stringify(m.t || []), i));
+      d.matchups.forEach((m, i) => insMu.run(d.id, nomeOficial(m.d), m.p, JSON.stringify(m.i), JSON.stringify(m.o), JSON.stringify(m.t || []), i));
     }
   })();
   return arquivos.length;
