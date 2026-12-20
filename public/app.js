@@ -381,10 +381,10 @@ async function partidas() {
     ${st.porDeck.length ? `<details class="sum" open><summary>Por deck</summary><table class="tb">
       <tr><th>Deck</th><th>V-D-E</th><th>%</th></tr>${st.porDeck.map(d => `<tr><td>${esc(d.nome || 'Sem deck')}</td><td>${d.v}-${d.d}-${d.e}</td><td>${pct(d)}</td></tr>`).join('')}</table>
       <p class="mt">O histórico contra cada oponente aparece no cartão do matchup, dentro do guia do deck.</p></details>` : ''}
+    ${todas.length ? '<div class="bar"><a class="btn" href="#/estatisticas">📊 Minhas estatísticas</a><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
     ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
       <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
       <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
-    ${todas.length ? '<div class="bar"><a class="btn" href="#/estatisticas">📊 Minhas estatísticas</a><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
     ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
