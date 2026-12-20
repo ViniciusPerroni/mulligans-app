@@ -54,6 +54,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     const u = db.prepare('SELECT * FROM users WHERE email=?').get(String(email).trim());
     if (!u || !conferirSenha(String(senha), u.senha)) return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     if (!u.aprovado) return res.status(403).json({ erro: 'Seu cadastro ainda aguarda a aprovação de um admin.' });
+    if (!u.ativo) return res.status(403).json({ erro: 'Sua conta foi desativada. Fale com um admin.' });
     res.cookie(COOKIE, criarSessao(db, u.id), opcoesCookie(req));
     res.json({ user: { id: u.id, email: u.email, nome: u.nome, papel: u.papel, foto: u.foto, gerencia: ehDono(u) } });
   });
@@ -128,15 +129,16 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
       .map(concedidaParaJson).filter(Boolean);
     return { automaticas, concedidas };
   }
-  app.get('/api/jogadores', exigir(), (_req, res) => {
-    const js = db.prepare('SELECT id,nome,foto FROM users WHERE aprovado=1 ORDER BY nome COLLATE NOCASE').all();
-    res.json(js.map(j => { const c = conquistasDe(j.id); return { ...j, conquistas: resumoGanhas(c.automaticas, c.concedidas) }; }));
+  app.get('/api/jogadores', exigir(), (req, res) => {
+    const js = db.prepare('SELECT id,nome,foto,papel FROM users WHERE aprovado=1 AND ativo=1 ORDER BY nome COLLATE NOCASE').all();
+    // O papel só vai para admins (a tela usa para esconder ações que o servidor recusaria).
+    res.json(js.map(({ papel, ...j }) => { const c = conquistasDe(j.id); return { ...j, ...(req.user.papel === 'admin' && { papel }), conquistas: resumoGanhas(c.automaticas, c.concedidas) }; }));
   });
   app.get('/api/jogadores/:id/conquistas', exigir(), (req, res) => {
-    const u = db.prepare('SELECT id,nome FROM users WHERE id=? AND aprovado=1').get(req.params.id);
+    const u = db.prepare('SELECT id,nome FROM users WHERE id=? AND aprovado=1 AND ativo=1').get(req.params.id);
     if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
     const c = conquistasDe(u.id);
-    const contagem = contarConquistas(db.prepare('SELECT id FROM users WHERE aprovado=1').all().map(x => conquistasDe(x.id)));
+    const contagem = contarConquistas(db.prepare('SELECT id FROM users WHERE aprovado=1 AND ativo=1').all().map(x => conquistasDe(x.id)));
     // As especiais mostram como obter; "vezes" diz quantas vezes este jogador já recebeu cada uma.
     const especiais = MANUAIS.map(m => ({ ...m, vezes: c.concedidas.filter(x => x.codigo === m.codigo).length }));
     res.json({ jogador: u, ...c, especiais, contagem, obsRegistro: OBS_REGISTRO });
@@ -144,7 +146,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   // Conceder e remover conquistas (só admin). O catálogo serve para o formulário de conceder.
   app.get('/api/conquistas/manuais', exigir('admin'), (_req, res) => res.json(MANUAIS));
   app.post('/api/jogadores/:id/conquistas', exigir('admin'), (req, res) => {
-    const u = db.prepare('SELECT id FROM users WHERE id=? AND aprovado=1').get(req.params.id);
+    const u = db.prepare('SELECT id FROM users WHERE id=? AND aprovado=1 AND ativo=1').get(req.params.id);
     if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
     const b = req.body || {};
     const erros = [];
@@ -163,14 +165,14 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json({ ok: true });
   });
   app.get('/api/jogadores/:id', exigir(), (req, res) => {
-    const u = db.prepare(`SELECT id,nome,foto,${CAMPOS_PERFIL.join(',')} FROM users WHERE id=? AND aprovado=1`).get(req.params.id);
+    const u = db.prepare(`SELECT id,nome,foto,${CAMPOS_PERFIL.join(',')} FROM users WHERE id=? AND aprovado=1 AND ativo=1`).get(req.params.id);
     if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
     res.json(u);
   });
 
   // ---------- Usuários (admin) ----------
   app.get('/api/usuarios', exigir('admin'), (_req, res) => {
-    res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
+    res.json(db.prepare('SELECT id,email,nome,papel,aprovado,ativo,criado_em FROM users ORDER BY aprovado, ativo DESC, nome').all());
   });
   // Aprovar: a pessoa passa a poder entrar. Reprovar: o pedido some da lista (a pessoa pode pedir de novo).
   app.post('/api/usuarios/:id/aprovar', exigir('admin'), (req, res) => {
@@ -181,6 +183,36 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   app.post('/api/usuarios/:id/reprovar', exigir('admin'), (req, res) => {
     const r = db.prepare('DELETE FROM users WHERE id=? AND aprovado=0').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
+    res.json({ ok: true });
+  });
+  // Desativar: a pessoa some das listas e perde o acesso na hora (as sessões abertas caem); os dados ficam guardados e dá para reativar.
+  // Qualquer admin cuida de jogadores; mexer em outro admin é só do dono do app. Ninguém desativa a si mesmo.
+  function alvoGerenciavel(req, res) {
+    const u = db.prepare('SELECT id,papel FROM users WHERE id=? AND aprovado=1').get(req.params.id);
+    if (!u) { res.status(404).json({ erro: 'Usuário não encontrado.' }); return null; }
+    if (u.id === req.user.id) { res.status(400).json({ erro: 'Você não pode fazer isso com a sua própria conta.' }); return null; }
+    if (u.papel === 'admin' && !ehDono(req.user)) { res.status(403).json({ erro: 'Só o dono do app mexe em outro admin.' }); return null; }
+    return u;
+  }
+  app.post('/api/usuarios/:id/desativar', exigir('admin'), (req, res) => {
+    const u = alvoGerenciavel(req, res); if (!u) return;
+    db.prepare('UPDATE users SET ativo=0 WHERE id=?').run(u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
+    res.json({ ok: true });
+  });
+  app.post('/api/usuarios/:id/reativar', exigir('admin'), (req, res) => {
+    const u = alvoGerenciavel(req, res); if (!u) return;
+    db.prepare('UPDATE users SET ativo=1 WHERE id=?').run(u.id);
+    res.json({ ok: true });
+  });
+  // Admin define uma senha nova para o jogador (que perde as sessões abertas e passa a entrar com a nova).
+  app.post('/api/usuarios/:id/senha', exigir('admin'), (req, res) => {
+    const u = alvoGerenciavel(req, res); if (!u) return;
+    const senha = String((req.body || {}).senha || '');
+    if (senha.length < 8) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
+    if (senha.length > 72) return res.status(400).json({ erro: 'A senha aceita no máximo 72 caracteres.' });
+    db.prepare('UPDATE users SET senha=? WHERE id=?').run(hashSenha(senha), u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
     res.json({ ok: true });
   });
   app.put('/api/usuarios/:id', exigirDono, (req, res) => {

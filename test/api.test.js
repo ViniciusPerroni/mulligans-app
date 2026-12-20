@@ -422,3 +422,55 @@ test('admin que não é o dono: aprova cadastros e concede conquistas, mas não 
   assert.equal((await j('GET', '/api/usuarios')).status, 403);
   assert.equal((await j('POST', `/api/jogadores/${novo.id}/conquistas`, { codigo: 'festeiro', data: '2026-12-01' })).status, 403);
 });
+
+test('admin redefine a senha de um jogador e o jogador passa a entrar só com a nova', async () => {
+  db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('troca@teste.com','Troca Senha',?,'jogador')`).run(hashSenha('senha-antiga-1'));
+  const jog = cliente();
+  await jog('POST', '/api/entrar', { email: 'troca@teste.com', senha: 'senha-antiga-1' });
+  assert.equal((await jog('GET', '/api/eu')).status, 200);
+  const a = clienteAdmin();
+  const id = db.prepare(`SELECT id FROM users WHERE email='troca@teste.com'`).get().id;
+  assert.equal((await a('POST', `/api/usuarios/${id}/senha`, { senha: 'curta' })).status, 400);
+  assert.equal((await a('POST', `/api/usuarios/${id}/senha`, { senha: 'senha-nova-123' })).status, 200);
+  assert.equal((await jog('GET', '/api/eu')).json.user, null);               // sessão antiga caiu
+  const novo = cliente();
+  assert.equal((await novo('POST', '/api/entrar', { email: 'troca@teste.com', senha: 'senha-antiga-1' })).status, 401);
+  assert.equal((await novo('POST', '/api/entrar', { email: 'troca@teste.com', senha: 'senha-nova-123' })).status, 200);
+  assert.equal((await jog('POST', `/api/usuarios/${id}/senha`, { senha: 'qualquer-senha-1' })).status, 401);
+});
+
+test('desativar: some das listas, perde o acesso na hora e pode ser reativado; regras de quem pode', async () => {
+  db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('sai@teste.com','Vai Sair',?,'jogador')`).run(hashSenha('senha-sai-1234'));
+  const id = db.prepare(`SELECT id FROM users WHERE email='sai@teste.com'`).get().id;
+  const jog = cliente();
+  await jog('POST', '/api/entrar', { email: 'sai@teste.com', senha: 'senha-sai-1234' });
+  const a = clienteAdmin();
+  assert.ok((await a('GET', '/api/jogadores')).json.some(j => j.id === id));
+
+  assert.equal((await jog('POST', `/api/usuarios/${id}/desativar`, {})).status, 403);     // jogador não desativa
+  assert.equal((await a('POST', `/api/usuarios/${id}/desativar`, {})).status, 200);
+  assert.equal((await jog('GET', '/api/eu')).json.user, null);                            // sessão aberta caiu
+  const volta = cliente();
+  const r = await volta('POST', '/api/entrar', { email: 'sai@teste.com', senha: 'senha-sai-1234' });
+  assert.equal(r.status, 403);
+  assert.match(r.json.erro, /desativada/);
+  assert.equal((await a('GET', '/api/jogadores')).json.some(j => j.id === id), false);    // não aparece
+  assert.equal((await a('GET', `/api/jogadores/${id}`)).status, 404);
+  assert.equal((await a('GET', '/api/usuarios')).json.find(u => u.id === id).ativo, 0);   // a gestão ainda o vê
+
+  assert.equal((await a('POST', `/api/usuarios/${id}/reativar`, {})).status, 200);
+  assert.equal((await volta('POST', '/api/entrar', { email: 'sai@teste.com', senha: 'senha-sai-1234' })).status, 200);
+  assert.ok((await a('GET', '/api/jogadores')).json.some(j => j.id === id));
+
+  // Ninguém desativa a si mesmo; admin que não é o dono não mexe em outro admin (nem no dono).
+  const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  assert.equal((await a('POST', `/api/usuarios/${donoId}/desativar`, {})).status, 400);
+  assert.equal((await a('POST', `/api/usuarios/${donoId}/senha`, { senha: 'outra-senha-123' })).status, 400);
+  db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('adm3@teste.com','Adm Tres',?,'admin')`).run(hashSenha('senha-adm3-1234'));
+  const a3 = cliente();
+  await a3('POST', '/api/entrar', { email: 'adm3@teste.com', senha: 'senha-adm3-1234' });
+  assert.equal((await a3('POST', `/api/usuarios/${donoId}/desativar`, {})).status, 403);
+  assert.equal((await a3('POST', `/api/usuarios/${donoId}/senha`, { senha: 'outra-senha-123' })).status, 403);
+  assert.equal((await a3('POST', `/api/usuarios/${id}/desativar`, {})).status, 200);       // jogador comum pode
+  assert.equal((await a('POST', `/api/usuarios/${id}/reativar`, {})).status, 200);
+});

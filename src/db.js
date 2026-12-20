@@ -138,6 +138,8 @@ export const MIGRACOES = [
    ALTER TABLE partidas_nova RENAME TO partidas;
    CREATE INDEX partidas_user ON partidas(user_id, data);
    CREATE UNIQUE INDEX partidas_rodada ON partidas(evento_id, rodada) WHERE evento_id IS NOT NULL;`,
+  // 10: usuário desativado deixa de aparecer e de entrar no app (ativo=0); os dados dele ficam guardados.
+  `ALTER TABLE users ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1;`,
 ];
 
 // Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.

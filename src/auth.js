@@ -28,7 +28,7 @@ function lerCookie(req, nome) {
 // Coloca req.user (ou null) em toda requisição.
 export function carregarUsuario(db) {
   const q = db.prepare(`SELECT u.id,u.email,u.nome,u.papel FROM sessions s JOIN users u ON u.id=s.user_id
-                        WHERE s.token=? AND s.expira_em > datetime('now')`);
+                        WHERE s.token=? AND s.expira_em > datetime('now') AND u.ativo=1`);
   return (req, _res, next) => {
     const t = lerCookie(req, COOKIE);
     req.sessao = t;

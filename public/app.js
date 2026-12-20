@@ -572,7 +572,41 @@ async function jogadores() {
   tela.innerHTML = js.map(j => `<div class="pt jg" style="--k:var(--red)">
     <a class="jl" href="#/jogador/${j.id}">${avatarHTML(j.nome, j.foto, 48)}<span><b>${esc(j.nome)}</b>${j.id === eu.id ? '<small>Você</small>' : ''}</span></a>
     ${pode('admin') ? `<a class="btn sec peq" href="#/conceder/${j.id}">🏅 Conceder</a>` : ''}
+    ${pode('admin') && j.id !== eu.id && (eu.gerencia || j.papel !== 'admin') ? `<button class="btn sec peq" data-senha="${j.id}" type="button">🔑 Senha</button>` : ''}
     ${selos(j.conquistas, 6)}</div>`).join('') || '<p class="mt">Nenhum jogador ainda.</p>';
+  tela.onclick = (e) => {
+    const b = e.target.closest('button[data-senha]'); if (!b) return;
+    senhaJogador(js.find(x => x.id === Number(b.dataset.senha)));
+  };
+}
+// Janela para o admin cadastrar uma senha nova para um jogador (a pessoa perde as sessões abertas e entra com a nova).
+function senhaJogador(j) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'md';
+  dlg.setAttribute('aria-labelledby', 'sn_t');
+  dlg.innerHTML = `<h2 id="sn_t">Nova senha</h2>
+    <p>Defina uma senha nova para <b>${esc(j.nome)}</b>. Ela vale na hora e as sessões abertas dele são encerradas.</p>
+    <p>Passe a senha ao jogador por um canal seguro e peça para trocar no próprio perfil.</p>
+    <label for="sn_v">Senha nova (mínimo 8 caracteres)</label>
+    <input id="sn_v" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="8" maxlength="72" style="width:100%;min-height:44px;font-size:16px;box-sizing:border-box">
+    <p id="sn_e" class="mt" role="alert" style="color:var(--red)"></p>
+    <div class="bar"><button class="btn" id="sn_ok" type="button">Salvar senha</button><button class="btn sec" id="sn_gera" type="button">Gerar</button><button class="btn sec" id="sn_no" type="button">Cancelar</button></div>`;
+  document.body.append(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('#sn_no').onclick = () => dlg.close();
+  dlg.querySelector('#sn_gera').onclick = () => {
+    const letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(12));
+    dlg.querySelector('#sn_v').value = [...b].map(x => letras[x % letras.length]).join('');
+  };
+  dlg.querySelector('#sn_ok').onclick = async (e) => {
+    const campo = dlg.querySelector('#sn_v');
+    if (campo.value.length < 8) { dlg.querySelector('#sn_e').textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+    e.target.disabled = true;
+    try { await api('POST', `/api/usuarios/${j.id}/senha`, { senha: campo.value }); avisar('Senha alterada. Passe a nova senha ao jogador.'); dlg.close(); }
+    catch (err) { dlg.querySelector('#sn_e').textContent = err.erros[0]; e.target.disabled = false; }
+  };
+  dlg.showModal();
+  dlg.querySelector('#sn_v').focus();
 }
 
 async function verJogador(id) {
@@ -855,24 +889,35 @@ async function usuarios() {
   if (!pode('admin')) { location.hash = '#/'; return; }
   topo('Gerenciar usuários');
   const todos = await api('GET', '/api/usuarios');
-  const pend = todos.filter(u => !u.aprovado), us = todos.filter(u => u.aprovado);
+  const pend = todos.filter(u => !u.aprovado), us = todos.filter(u => u.aprovado && u.ativo), off = todos.filter(u => u.aprovado && !u.ativo);
+  // Qualquer admin cuida de jogadores; outro admin só o dono. Ninguém mexe na própria conta.
+  const podeMexer = (u) => u.id !== eu.id && (eu.gerencia || u.papel !== 'admin');
   tela.innerHTML = `${pend.length ? `<h2 class="mt" style="margin:0 0 6px">Aguardando aprovação (${pend.length})</h2>
     <table class="tb">${pend.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
     <td style="white-space:nowrap"><button class="btn peq" data-aprovar="${u.id}">Aprovar</button>
     <button class="btn peq sec" data-reprovar="${u.id}">Reprovar</button></td></tr>`).join('')}</table><br>` : '<p class="mt">Nenhum cadastro aguardando aprovação.</p>'}
     <p class="mt" style="margin-bottom:10px">Qualquer admin aprova cadastros e registra conquistas. Editar guias, criar e excluir decks e trocar papéis é só do dono do app.</p>
-    <table class="tb"><tr><th>Nome</th><th>Papel</th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
-    <td>${eu.gerencia ? `<select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select>` : esc(u.papel)}</td></tr>`).join('')}</table>`;
+    <table class="tb"><tr><th>Nome</th><th>Papel</th><th></th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
+    <td>${eu.gerencia ? `<select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select>` : esc(u.papel)}</td>
+    <td>${podeMexer(u) ? `<button class="btn peq sec" data-desativar="${u.id}" type="button">Desativar</button>` : ''}</td></tr>`).join('')}</table>
+    ${off.length ? `<h2 class="mt" style="margin:18px 0 6px">Desativados (${off.length})</h2><p class="mt">Não aparecem nas listas e não entram no app. Os dados ficam guardados.</p>
+    <table class="tb">${off.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td><td>${esc(u.papel)}</td>
+    <td>${podeMexer(u) ? `<button class="btn peq" data-reativar="${u.id}" type="button">Reativar</button>` : ''}</td></tr>`).join('')}</table>` : ''}`;
   tela.onchange = async (e) => {
     const s = e.target.closest('select[data-id]'); if (!s) return;
     try { await api('PUT', '/api/usuarios/' + s.dataset.id, { papel: s.value }); avisar('Papel atualizado.'); }
     catch (err) { avisar(err.erros[0]); rotear(); }
   };
   tela.onclick = async (e) => {
-    const b = e.target.closest('button[data-aprovar],button[data-reprovar]'); if (!b) return;
-    const aprovar = 'aprovar' in b.dataset, id = b.dataset.aprovar || b.dataset.reprovar;
+    const b = e.target.closest('button[data-aprovar],button[data-reprovar],button[data-desativar],button[data-reativar]'); if (!b) return;
+    const acao = ['aprovar', 'reprovar', 'desativar', 'reativar'].find(a => a in b.dataset), id = b.dataset[acao];
+    if (acao === 'desativar') {
+      const u = todos.find(x => x.id === Number(id));
+      if (!confirm(`Desativar ${u.nome}? Ele some das listas e perde o acesso ao app na hora. Os dados ficam guardados e dá para reativar.`)) return;
+    }
     b.disabled = true;
-    try { await api('POST', `/api/usuarios/${id}/${aprovar ? 'aprovar' : 'reprovar'}`, {}); avisar(aprovar ? 'Usuário aprovado.' : 'Pedido reprovado.'); }
+    const msg = { aprovar: 'Usuário aprovado.', reprovar: 'Pedido reprovado.', desativar: 'Usuário desativado.', reativar: 'Usuário reativado.' };
+    try { await api('POST', `/api/usuarios/${id}/${acao}`, {}); avisar(msg[acao]); }
     catch (err) { avisar(err.erros[0]); }
     rotear();
   };
