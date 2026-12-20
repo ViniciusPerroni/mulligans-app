@@ -139,8 +139,9 @@ test('conquistas especiais: como obter, aviso do capitão e contagem de quem já
   await admin('POST', `/api/jogadores/${idJog}/conquistas`, { codigo: 'finais-clm', data: '2026-11-02' });
 
   const r = (await jog('GET', `/api/jogadores/${idJog}/conquistas`)).json;
-  assert.equal(r.especiais.length, 12);
+  assert.equal(r.especiais.length, 13);
   assert.ok(r.especiais.every(m => m.como));
+  assert.equal(r.especiais.find(m => m.codigo === 'nao-bebi-a-agua').nome, 'Não Bebi a Água');
   assert.equal(r.especiais.find(m => m.codigo === 'campeao-clm').vezes, 1);
   assert.equal(r.especiais.find(m => m.codigo === 'top8-lg').vezes, 0);
   assert.equal(r.especiais.find(m => m.codigo === 'contribuidor-guias').link.href, '/api/como-contribuir');

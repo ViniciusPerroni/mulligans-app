@@ -19,6 +19,8 @@ export const MANUAIS = [
   { codigo: 'assistente-de-assador', nome: 'Assistente de Assador', desc: 'Ajudou o assador no churrasco de um evento do time.', icone: 'avental', rotulo: '', nivel: 1 },
   { codigo: 'assador', nome: 'Assador', desc: 'Assou o churrasco de um evento do time.', icone: 'espeto', rotulo: '', nivel: 2 },
   { codigo: 'festeiro', nome: 'Festeiro', desc: 'Organizou e sediou um evento do time.', icone: 'festa', rotulo: '', nivel: 3 },
+  // Viagens do time
+  { codigo: 'nao-bebi-a-agua', nome: 'Não Bebi a Água', desc: 'Jogou um Mega Torneio da Mont, em Campinas, e voltou sem beber a água.', icone: 'copo', rotulo: 'MONT', nivel: 2 },
 ];
 const COMO = {
   'top8-lg': 'Terminar entre os 8 melhores em uma etapa da Liga Gaúcha Pauper (LGP).',
@@ -33,6 +35,7 @@ const COMO = {
   'assistente-de-assador': 'Ajudar o assador no churrasco de um evento do time.',
   'assador': 'Assar o churrasco de um evento do time.',
   'festeiro': 'Organizar e sediar um evento do time.',
+  'nao-bebi-a-agua': 'Jogar um Mega Torneio da Mont, em Campinas. Quem foi e voltou sem beber a água da cidade leva a fama.',
 };
 const LINKS = { 'contribuidor-guias': { texto: 'Baixar o PDF: como criar um guia', href: '/api/como-contribuir' } };
 for (const m of MANUAIS) { m.como = COMO[m.codigo]; if (LINKS[m.codigo]) m.link = LINKS[m.codigo]; }

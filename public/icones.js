@@ -61,6 +61,11 @@ const GLIFOS = {
     <path d="M27 25H37V34L41.5 36.5V48.5H22.5V36.5L27 34Z" fill="${PT}" stroke="${BR}" stroke-width="2.3" stroke-linejoin="round"/>
     <rect x="27.5" y="39.5" width="9" height="5.5" rx="1" fill="${VM}"/>
     <path d="M32 27.5V34" stroke="${BR}" stroke-width="1.8" stroke-linecap="round"/>`,
+  copo: () => `<path d="M24.5 33H39.5L38.2 47.5H25.8Z" fill="#5bb8ff"/>
+    <path d="M23.5 25.5H40.5L38.6 48H25.4Z" fill="none" stroke="${BR}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M32 18.5C32 18.5 29.2 21.8 29.2 23.8C29.2 25.4 30.4 26.5 32 26.5C33.6 26.5 34.8 25.4 34.8 23.8C34.8 21.8 32 18.5 32 18.5Z" fill="#5bb8ff" stroke="${BR}" stroke-width="1.2"/>
+    <path d="M20.5 49.5L43.5 24" stroke="${PT}" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M20.5 49.5L43.5 24" stroke="${VM}" stroke-width="3.4" stroke-linecap="round"/>`,
   festa: () => `<path d="M19.5 28.5Q32 22 44.5 28.5" ${traco} stroke-width="1.6"/>
     <path d="M22 26.2L24.8 30.8L27.6 25.2Z M29.6 24.4L32.4 29.2L35 24.2Z M37 24.8L39.5 29.5L42 26.5Z" fill="${OU}" stroke="${PT}" stroke-width=".8"/>
     <path d="M21.5 39L32 31L42.5 39V49H21.5Z" fill="${PT}" stroke="${BR}" stroke-width="2.4" stroke-linejoin="round"/>
