@@ -194,7 +194,7 @@ async function verDeck(id) {
     <details class="sum"><summary>Sobre o deck</summary><p>${esc(D.resumo)}</p>
       <h3>Como vence</h3><ul>${D.planos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <h3>Cartas-chave</h3><div class="ch">${D.chave.map(x => `<span>${esc(x)}</span>`).join('')}</div></details>
-    <details class="sum"><summary>Lista do deck</summary><div class="dl">${Object.entries(D.lista).map(([g, c]) =>
+    <details class="sum"><summary>Lista do deck</summary><div class="bar"><button class="btn" id="exp" type="button">⬇ Exportar lista (.txt)</button></div><div class="dl">${Object.entries(D.lista).map(([g, c]) =>
       `<div><h3>${esc(g)} (${nGrupo(c)})</h3>${c.map(([q, n]) => `<div class="cr"><b>${q}</b> ${esc(n)}</div>`).join('')}</div>`).join('')}</div></details>`;
   const cor = (p) => D.posturas[p]?.[1] || '#666';
   const nomeP = (p) => D.posturas[p]?.[0] || p;
@@ -218,6 +218,18 @@ async function verDeck(id) {
   };
   $('#q').oninput = desenhar;
   desenhar();
+  // Exporta a lista em texto (cartas em inglês): Main Deck e Sideboard.
+  tela.onclick = (e) => {
+    if (!e.target.closest('#exp')) return;
+    const linhas = (c) => c.map(([q, n]) => q + ' ' + n);
+    const main = Object.entries(D.lista).filter(([g]) => g !== 'Sideboard').flatMap(([, c]) => linhas(c));
+    const side = linhas(D.lista.Sideboard || []);
+    const txt = ['Main Deck', ...main, '', 'Sideboard', ...side, ''].join('\r\n');
+    const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = D.nome.replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') + '.txt';
+    document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
 }
 
 // ---------------- Impressão (PDF A4, só entram e saem) ----------------
