@@ -404,6 +404,11 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json({ geral, porDeck, porMatchup });
   });
 
+  // Tutorial "Como escrever um guia de side": fica fora de public/ para só baixar quem está logado.
+  app.get('/api/como-contribuir', exigir(), (_req, res) => {
+    res.download(path.join(raiz, 'docs', 'como-escrever-um-guia-de-side.pdf'), 'Como escrever um guia de side - Mulligans.pdf');
+  });
+
   app.use('/api', (_req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 
   // ---------- Front ----------

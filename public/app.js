@@ -158,7 +158,8 @@ async function guias() {
     </section>
     ${ds.map(d => `<a class="dk" href="#/deck/${esc(d.id)}" style="border-left-color:${esc(d.cor)}">
       <b>${esc(d.nome)}</b><span>${esc(d.formato)} · ${esc(d.cores)} · ${d.n} matchups</span>
-      <span class="up">Atualizado em ${esc(d.atualizado)}</span></a>`).join('')}`;
+      <span class="up">Atualizado em ${esc(d.atualizado)}</span></a>`).join('')}
+    <p class="mt" style="text-align:center;margin-top:22px"><a href="/api/como-contribuir" download>Como contribuir com um guia (PDF)</a></p>`;
 }
 
 // ---------------- Deck ----------------

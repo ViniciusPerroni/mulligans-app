@@ -7,6 +7,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY public ./public
 COPY seed ./seed
+COPY docs ./docs
 RUN mkdir -p /data && chown -R node:node /data
 USER node
 EXPOSE 3000

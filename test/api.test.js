@@ -287,3 +287,12 @@ test('jogadores: todo logado vê o perfil dos outros, sem e-mail e sem pendentes
   const pend = db.prepare(`SELECT id FROM users WHERE email='pendente@teste.com'`).get().id;
   assert.equal((await e('GET', `/api/jogadores/${pend}`)).status, 404);
 });
+
+test('tutorial de como contribuir: PDF só para logado', async () => {
+  assert.equal((await fetch(base + '/api/como-contribuir')).status, 401);
+  const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  const r = await fetch(base + '/api/como-contribuir', { headers: { cookie: `${COOKIE}=${criarSessao(db, donoId)}` } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'application/pdf');
+  assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+});
