@@ -13,7 +13,7 @@ export const MANUAIS = [
   { codigo: 'finais-clm', nome: 'Classificado às Finais da CLM', desc: 'Garantiu vaga nas finais da CLM.', icone: 'subida', rotulo: 'CLM', nivel: 2 },
   { codigo: 'campeao-clm', nome: 'Campeão CLM', desc: 'Campeão da CLM.', icone: 'trofeu', rotulo: 'CLM', nivel: 3 },
   { codigo: 'contribuidor-guias', nome: 'Contribuidor dos Guias', desc: 'Ajudou a construir os guias de side do Mulligans.', icone: 'livro', rotulo: '', nivel: 2 },
-  { codigo: 'capitao', nome: 'Capitão', desc: 'É capitão de uma das equipes do Mulligans.', icone: 'capitao', rotulo: '', nivel: 3 },
+  { codigo: 'capitao', nome: 'Capitão', desc: 'É ou foi capitão de uma das equipes do Mulligans.', icone: 'capitao', rotulo: '', nivel: 3 },
   // Vida de time
   { codigo: 'confeiteiro', nome: 'Confeiteiro', desc: 'Preparou uma sobremesa para um evento do time.', icone: 'bolo', rotulo: '', nivel: 1 },
   { codigo: 'assistente-de-assador', nome: 'Assistente de Assador', desc: 'Ajudou o assador no churrasco de um evento do time.', icone: 'avental', rotulo: '', nivel: 1 },
@@ -28,7 +28,7 @@ const COMO = {
   'finais-clm': 'Classificar-se para as finais do Circuito Liga Magic (CLM), disputado no Liga Fest.',
   'campeao-clm': 'Ser campeão do Circuito Liga Magic (CLM), disputado no Liga Fest.',
   'contribuidor-guias': 'Enviar um guia de side para o Mulligans. Há um PDF que ensina a criar um guia.',
-  'capitao': 'Ser capitão de uma das equipes do Mulligans.',
+  'capitao': 'É ou foi capitão de uma das equipes do Mulligans.',
   'confeiteiro': 'Fazer uma sobremesa para um evento do time.',
   'assistente-de-assador': 'Ajudar o assador no churrasco de um evento do time.',
   'assador': 'Assar o churrasco de um evento do time.',
