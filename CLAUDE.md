@@ -24,6 +24,11 @@ Este app é mantido por vibe coding: o dono não programa. Siga estas regras sem
 - Nomes de cartas e de decks ficam **em inglês**, nunca traduzidos.
 - Se mudar uma regra, atualize os testes junto.
 
+## Conquistas
+- Automáticas: calculadas das partidas em `src/conquistas.js` (nada é guardado; mudar a regra vale para todos). Concedidas: só o admin dá, ficam em `conquistas_concedidas` e o catálogo é `MANUAIS` no mesmo arquivo.
+- Todo jogador vê as conquistas de todos (diferente das partidas). Os ícones SVG ficam em `public/icones.js`.
+- Se mudar uma regra de conquista, atualize `test/conquistas.test.js`.
+
 ## Banco de dados
 - As mudanças de esquema são migrações em `src/db.js` (array `MIGRACOES`). **Adicione uma nova migração no fim; nunca edite uma antiga**, porque o banco do servidor já rodou as anteriores.
 - `seed/` só é importado quando o banco está vazio. Depois disso, os guias vivem no banco e são editados pelo app.

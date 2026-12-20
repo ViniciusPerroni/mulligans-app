@@ -1,6 +1,8 @@
 // Front do Mulligans: JavaScript puro, uma tela por rota (#/...). Sem build.
 // Todo texto vindo da API passa por esc() antes de ir para o HTML.
 
+import { icone } from './icones.js';
+
 const $ = (s, el = document) => el.querySelector(s);
 const tela = $('#tela');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -52,6 +54,9 @@ const rotas = [
   [/^conta$/, conta],
   [/^partidas$/, partidas],
   [/^partida\/(nova|\d+)$/, (pid) => editarPartida(pid)],
+  [/^conquistas$/, () => conquistas(eu.id)],
+  [/^conquistas\/(\d+)$/, conquistas],
+  [/^conceder\/(\d+)$/, conceder],
   [/^jogadores$/, jogadores],
   [/^jogador\/(\d+)$/, verJogador],
   [/^evento\/novo$/, novoEvento],
@@ -106,7 +111,7 @@ function renderBarra() {
   $('#barra').innerHTML = `<div class="lado">${menu}${voltar}</div><h1 id="titulo">${esc(tituloAtual)}</h1><div class="lado dir">${logo}</div>` + (eu ? `
     <nav id="menu" hidden aria-label="Menu">
       <a class="mi mi-perfil" href="#/conta">${avatarHTML(eu.nome, eu.foto, 40)}<span style="min-width:0"><b>${esc(eu.nome)}</b><small>Editar perfil</small></span></a><hr>
-      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/jogadores', 'Jogadores')}
+      ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/conquistas', 'Conquistas')}${item('#/jogadores', 'Jogadores')}
       ${eu.gerencia ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
     </nav>` : '');
 }
@@ -139,6 +144,7 @@ function home() {
     <nav class="hub" aria-label="Menu principal">
       <a class="grande" href="#/guias"><span class="ic" aria-hidden="true">📖</span><b>Guias de side</b><span>O que entra e o que sai em cada matchup</span></a>
       <a class="grande" href="#/partidas"><span class="ic" aria-hidden="true">🎴</span><b>Registro de partidas</b><span>Seus resultados e estatísticas</span></a>
+      <a class="grande" href="#/conquistas"><span class="ic" aria-hidden="true">🏆</span><b>Conquistas</b><span>Seus selos e o que falta para o próximo</span></a>
       <a class="grande" href="#/conta"><span class="ic" aria-hidden="true">👤</span><b>Perfil do jogador</b><span>Nicks, foto e equipe</span></a>
       <a class="grande" href="#/jogadores"><span class="ic" aria-hidden="true">👥</span><b>Jogadores</b><span>Veja o perfil dos outros jogadores</span></a>
       ${eu.gerencia ? `<a class="grande" href="#/usuarios"><span class="ic" aria-hidden="true">🛡️</span><b>Gerenciar usuários</b><span>Aprovar cadastros e definir papéis${pendentes ? ` · ${pendentes} aguardando` : ''}</span></a>` : ''}
@@ -443,20 +449,90 @@ async function jogadores() {
   if (!eu) { location.hash = '#/entrar'; return; }
   topo('Jogadores');
   const js = await api('GET', '/api/jogadores');
-  tela.innerHTML = js.map(j => `<a class="pt" href="#/jogador/${j.id}" style="--k:var(--red)">${avatarHTML(j.nome, j.foto, 48)}
-    <span><b>${esc(j.nome)}</b>${j.id === eu.id ? '<small>Você</small>' : ''}</span></a>`).join('') || '<p class="mt">Nenhum jogador ainda.</p>';
+  tela.innerHTML = js.map(j => `<div class="pt jg" style="--k:var(--red)">
+    <a class="jl" href="#/jogador/${j.id}">${avatarHTML(j.nome, j.foto, 48)}<span><b>${esc(j.nome)}</b>${j.id === eu.id ? '<small>Você</small>' : ''}</span></a>
+    ${pode('admin') ? `<a class="btn sec peq" href="#/conceder/${j.id}">🏅 Conceder</a>` : ''}
+    ${selos(j.conquistas, 6)}</div>`).join('') || '<p class="mt">Nenhum jogador ainda.</p>';
 }
 
 async function verJogador(id) {
   if (!eu) { location.hash = '#/entrar'; return; }
-  const j = await api('GET', '/api/jogadores/' + id);
+  const [j, cq] = await Promise.all([api('GET', '/api/jogadores/' + id), api('GET', `/api/jogadores/${id}/conquistas`)]);
+  const ganhas = resumoGanhas(cq);
   topo('Jogador', '#/jogadores');
   const campos = [...CAMPOS_PERFIL, ['equipe', 'Equipe que joga']].filter(([k]) => j[k]);
   tela.innerHTML = `<div class="form" style="text-align:center">${avatarHTML(j.nome, j.foto, 120)}
     <h2 style="margin:12px 0 0">${esc(j.nome)}</h2></div>
     ${campos.length ? `<div class="form">${campos.map(([k, r]) => `<label>${r}</label><div style="font-size:16px">${esc(j[k])}</div>`).join('')}</div>`
       : '<p class="mt">Este jogador ainda não preencheu o perfil.</p>'}
-    ${j.id === eu.id ? '<div class="bar"><a class="btn" href="#/conta">Editar meu perfil</a></div>' : ''}`;
+    <h2>Conquistas</h2>
+    ${ganhas.length ? selos(ganhas, 30) : '<p class="mt">Nenhuma conquista ainda.</p>'}
+    <div class="bar" style="margin-top:12px"><a class="btn sec" href="${j.id === eu.id ? '#/conquistas' : '#/conquistas/' + j.id}">Ver todas as conquistas</a>
+      ${pode('admin') ? `<a class="btn" href="#/conceder/${j.id}">🏅 Conceder conquista</a>` : ''}
+      ${j.id === eu.id ? '<a class="btn" href="#/conta">Editar meu perfil</a>' : ''}</div>`;
+}
+
+// ---------------- Conquistas ----------------
+// Lista curta para a listagem e o perfil: concedidas primeiro, depois as automáticas já ganhas (mais altas antes).
+function resumoGanhas(c) {
+  const man = c.concedidas.map(x => ({ nome: x.nome, icone: x.icone, rotulo: x.rotulo, nivel: x.nivel }));
+  const auto = c.automaticas.filter(a => a.ganha).sort((a, b) => b.nivel - a.nivel)
+    .map(a => ({ nome: a.deck ? `${a.nome} · ${a.deck}` : a.nome, icone: a.icone, rotulo: a.rotulo, nivel: a.nivel }));
+  return [...man, ...auto];
+}
+// Fileira de selos pequenos (com o nome ao tocar/passar o mouse). `max` limita e mostra "+N".
+function selos(lista, max) {
+  if (!lista?.length) return '';
+  const vis = lista.slice(0, max);
+  return `<div class="selos">${vis.map(c => `<span role="img" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${icone(c.icone, c.nivel, c.rotulo, 34)}</span>`).join('')}${lista.length > max ? `<span class="mais">+${lista.length - max}</span>` : ''}</div>`;
+}
+function cartaoAuto(a) {
+  const pct = a.meta ? Math.min(100, Math.round(a.atual / a.meta * 100)) : 100;
+  const maximo = a.ganha && !a.proximo;
+  const prog = maximo ? '<small class="okc">Nível máximo</small>'
+    : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${a.meta}" aria-valuenow="${Math.min(a.atual, a.meta)}"><i style="width:${pct}%"></i></div>
+       <small>${a.proximo ? esc(a.proximo) + ': ' : ''}${a.atual}/${a.meta}</small>`;
+  return `<div class="cq${a.ganha ? '' : ' off'}">${icone(a.icone, a.nivel, a.rotulo, 56)}
+    <div><b>${esc(a.nome)}</b>${a.deck ? ` <span class="tag">${esc(a.deck)}</span>` : ''}<p>${esc(a.desc)}</p>${prog}</div></div>`;
+}
+async function conquistas(id) {
+  const c = await api('GET', `/api/jogadores/${id}/conquistas`);
+  const meu = c.jogador.id === eu.id;
+  topo(meu ? 'Conquistas' : 'Conquistas', meu ? '#/' : '#/jogadores');
+  const ganhas = c.automaticas.filter(a => a.ganha);
+  const faltam = c.automaticas.filter(a => !a.ganha);
+  tela.innerHTML = `<p class="mt" style="margin:0 2px 10px"><b>${esc(c.jogador.nome)}</b> · ${c.concedidas.length + ganhas.length} conquista${c.concedidas.length + ganhas.length === 1 ? '' : 's'}</p>
+    ${c.concedidas.length ? `<h2>Concedidas</h2>${c.concedidas.map(x => `<div class="cq">${icone(x.icone, x.nivel, x.rotulo, 56)}
+      <div><b>${esc(x.nome)}</b><p>${esc(x.desc)}</p><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small></div></div>`).join('')}` : ''}
+    ${ganhas.length ? `<h2>Conquistadas</h2>${ganhas.map(cartaoAuto).join('')}` : ''}
+    <h2>Para conquistar</h2>${faltam.map(cartaoAuto).join('') || '<p class="mt">Você já tem todas as conquistas automáticas. 🔥</p>'}
+    ${meu ? '' : '<p class="mt">As conquistas automáticas vêm das partidas registradas pelo jogador.</p>'}`;
+}
+
+// Conceder (ou remover) conquistas que não são automáticas: só admin.
+async function conceder(id) {
+  if (!pode('admin')) { location.hash = '#/'; return; }
+  const [cat, c] = await Promise.all([api('GET', '/api/conquistas/manuais'), api('GET', `/api/jogadores/${id}/conquistas`)]);
+  topo('Conceder conquista', '#/jogadores');
+  tela.innerHTML = `<form class="form" id="fm"><p style="margin:0"><b>${esc(c.jogador.nome)}</b></p>
+    <label for="cod">Conquista</label><select id="cod" name="codigo" required>${cat.map(m => `<option value="${esc(m.codigo)}">${esc(m.nome)}</option>`).join('')}</select>
+    <div class="lin"><div><label for="dt">Data</label><input id="dt" name="data" type="date" value="${hojeISO()}" required></div>
+    <div><label for="obs">Observação (opcional)</label><input id="obs" name="obs" maxlength="80" placeholder="Ex.: etapa de Pelotas" autocomplete="off"></div></div>
+    <div id="er"></div><div class="acoes"><button class="btn" type="submit">Conceder</button></div></form>
+    <h2>Já concedidas</h2>
+    ${c.concedidas.map(x => `<div class="cq">${icone(x.icone, x.nivel, x.rotulo, 48)}<div><b>${esc(x.nome)}</b><small>${esc(dataBR(x.data))}${x.obs ? ' · ' + esc(x.obs) : ''}</small></div>
+      <button type="button" class="btn sec peq" data-rm="${x.id}">Remover</button></div>`).join('') || '<p class="mt">Este jogador ainda não tem conquistas concedidas.</p>'}`;
+  $('#fm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await api('POST', `/api/jogadores/${id}/conquistas`, f); avisar('Conquista concedida.'); await conceder(id); }
+    catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
+  };
+  tela.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+    if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Confirmar remoção'; return; }
+    try { await api('DELETE', `/api/jogadores/${id}/conquistas/${b.dataset.rm}`); avisar('Conquista removida.'); await conceder(id); }
+    catch (err) { avisar(err.message); }
+  });
 }
 
 // ---------------- Eventos ----------------

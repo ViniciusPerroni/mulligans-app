@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COOKIE, carregarUsuario, conferirSenha, criarSessao, exigir, hashSenha, limitarTentativas, opcoesCookie } from './auth.js';
+import { MANUAIS, MANUAL_POR_CODIGO, calcularAutomaticas, concedidaParaJson, resumoGanhas } from './conquistas.js';
 import { nomeOficial } from './nomes.js';
 import { resultadoPartida, validarLista, validarMatchup } from './validate.js';
 
@@ -110,8 +111,45 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   });
 
   // ---------- Jogadores (todo logado vê o perfil dos outros, só leitura; sem e-mail) ----------
+  // Conquistas: as automáticas saem das partidas do jogador; as concedidas são dadas pelo admin. Todo logado vê as de todos.
+  function conquistasDe(userId) {
+    const partidas = db.prepare(`SELECT p.id,p.data,p.tipo,p.deck_id,p.evento_id,p.resultado,p.games,p.oponente,COALESCE(d.nome, NULLIF(p.meu_deck,'')) deck_nome
+      FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id WHERE p.user_id=?`).all(userId);
+    const eventos = db.prepare('SELECT id,rodadas FROM eventos WHERE user_id=?').all(userId);
+    const automaticas = calcularAutomaticas(partidas, eventos);
+    const concedidas = db.prepare('SELECT id,codigo,data,obs FROM conquistas_concedidas WHERE user_id=? ORDER BY data DESC, id DESC').all(userId)
+      .map(concedidaParaJson).filter(Boolean);
+    return { automaticas, concedidas };
+  }
   app.get('/api/jogadores', exigir(), (_req, res) => {
-    res.json(db.prepare('SELECT id,nome,foto FROM users WHERE aprovado=1 ORDER BY nome COLLATE NOCASE').all());
+    const js = db.prepare('SELECT id,nome,foto FROM users WHERE aprovado=1 ORDER BY nome COLLATE NOCASE').all();
+    res.json(js.map(j => { const c = conquistasDe(j.id); return { ...j, conquistas: resumoGanhas(c.automaticas, c.concedidas) }; }));
+  });
+  app.get('/api/jogadores/:id/conquistas', exigir(), (req, res) => {
+    const u = db.prepare('SELECT id,nome FROM users WHERE id=? AND aprovado=1').get(req.params.id);
+    if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
+    res.json({ jogador: u, ...conquistasDe(u.id) });
+  });
+  // Conceder e remover conquistas (só admin). O catálogo serve para o formulário de conceder.
+  app.get('/api/conquistas/manuais', exigir('admin'), (_req, res) => res.json(MANUAIS));
+  app.post('/api/jogadores/:id/conquistas', exigir('admin'), (req, res) => {
+    const u = db.prepare('SELECT id FROM users WHERE id=? AND aprovado=1').get(req.params.id);
+    if (!u) return res.status(404).json({ erro: 'Jogador não encontrado.' });
+    const b = req.body || {};
+    const erros = [];
+    if (!MANUAL_POR_CODIGO.has(b.codigo)) erros.push('Escolha uma conquista da lista.');
+    const data = String(b.data || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.push('Informe a data.');
+    const obs = String(b.obs || '').trim();
+    if (obs.length > 80) erros.push('A observação aceita no máximo 80 caracteres.');
+    if (erros.length) return res.status(400).json({ erros });
+    const r = db.prepare('INSERT INTO conquistas_concedidas (user_id,codigo,data,obs,concedida_por) VALUES (?,?,?,?,?)').run(u.id, b.codigo, data, obs, req.user.id);
+    res.status(201).json({ id: Number(r.lastInsertRowid) });
+  });
+  app.delete('/api/jogadores/:id/conquistas/:cid', exigir('admin'), (req, res) => {
+    const r = db.prepare('DELETE FROM conquistas_concedidas WHERE id=? AND user_id=?').run(req.params.cid, req.params.id);
+    if (!r.changes) return res.status(404).json({ erro: 'Conquista não encontrada.' });
+    res.json({ ok: true });
   });
   app.get('/api/jogadores/:id', exigir(), (req, res) => {
     const u = db.prepare(`SELECT id,nome,foto,${CAMPOS_PERFIL.join(',')} FROM users WHERE id=? AND aprovado=1`).get(req.params.id);

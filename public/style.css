@@ -139,3 +139,21 @@ table.tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{paddin
   #folha{width:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media(max-width:600px){.st b{font-size:22px}}
+
+/* Conquistas */
+.ico{display:block;flex:none}
+.cq{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:10px 12px;margin:0 0 8px;border-left:6px solid var(--red)}
+.cq>div{flex:1;min-width:0}
+.cq b{font:600 15px Inter}
+.cq p{margin:2px 0 4px;color:var(--mut);font-size:13px}
+.cq small{display:block;color:var(--mut);font-size:12.5px}
+.cq .tag{display:inline-block;background:var(--card2);border:1px solid var(--ln);border-radius:99px;padding:1px 8px;font-size:12px;color:var(--ink)}
+.cq .okc{color:var(--ok)}
+.cq.off{border-left-color:var(--ln)}.cq.off .ico{filter:grayscale(1);opacity:.4}
+.prog{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0 4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--fire));border-radius:99px}
+.selos{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.selos .mais{font:400 15px Anton,Impact,sans-serif;color:var(--mut);padding:0 4px}
+.pt.jg{flex-wrap:wrap}
+.pt.jg .jl{flex:1;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-height:48px}
+.pt.jg .selos{flex-basis:100%}

@@ -35,12 +35,12 @@ test('a migração unifica nomes de matchups e de partidas já registradas', () 
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'mull-'));
   const arq = path.join(pasta, 't.db');
   const db = abrirBanco(arq);
-  const ultima = db.prepare('PRAGMA user_version').get().user_version;
   db.exec(`INSERT INTO users (email,nome,senha) VALUES ('a@a.com','A','x');
     INSERT INTO decks (id,nome) VALUES ('d','Deck');
     INSERT INTO matchups (deck_id,nome,postura) VALUES ('d','Mono-Red Madness','A'),('d','UB Faerie','A');
     INSERT INTO partidas (user_id,data,deck_id,oponente,resultado) VALUES (1,'2026-01-01','d','MonoR Madness','V'),(1,'2026-01-02','d','Dimir-Faeries','D'),(1,'2026-01-03','d','Deck Novo','E');
-    PRAGMA user_version = ${ultima - 1};`);
+    DROP TABLE conquistas_concedidas;
+    PRAGMA user_version = 6;`);
   db.close();
   const db2 = abrirBanco(arq); // sobe a migração de nomes, como no servidor
   assert.deepEqual(db2.prepare('SELECT nome FROM matchups ORDER BY id').all().map(r => r.nome), ['Mono Red Madness', 'Dimir Faeries']);

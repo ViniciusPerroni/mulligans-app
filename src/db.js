@@ -94,6 +94,17 @@ const MIGRACOES = [
   // Tira o "(mirror)" dos nomes (é o mesmo deck jogado contra si mesmo) e liga as partidas soltas ao matchup do guia.
   // Mesma função da anterior: ela pode rodar de novo sem estragar nada.
   padronizarNomes,
+  // Conquistas que o admin concede (as automáticas são calculadas das partidas e não ficam no banco).
+  `CREATE TABLE conquistas_concedidas (
+     id INTEGER PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     codigo TEXT NOT NULL,
+     data TEXT NOT NULL,
+     obs TEXT NOT NULL DEFAULT '',
+     concedida_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+   );
+   CREATE INDEX conquistas_user ON conquistas_concedidas(user_id);`,
 ];
 
 // Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.
