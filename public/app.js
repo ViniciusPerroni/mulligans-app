@@ -390,7 +390,28 @@ async function partidas() {
       <small>${esc(dataBR(p.data))} · ${esc(TIPOS[p.tipo])}${p.evento ? ' · ' + esc(p.evento) : ''} · ${p.games.map(x => x.res).join(' ')}</small></span></a>`).join('')
       || (evs.length ? '' : '<p class="mt">Nenhum evento nem partida registrados ainda.</p>')}`;
   const botao = $('#csv');
-  if (botao) botao.onclick = () => baixarCSV(todas);
+  if (botao) botao.onclick = () => explicarCSV(todas);
+}
+
+// Janela com a explicação de como abrir o CSV; o download só começa ao confirmar.
+function explicarCSV(todas) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'md';
+  dlg.setAttribute('aria-labelledby', 'md_t');
+  dlg.innerHTML = `<h2 id="md_t">Exportar partidas (.csv)</h2>
+    <p>Baixa um arquivo só com as <b>suas</b> partidas (avulsas e de eventos), para abrir depois em uma planilha.</p>
+    <h3>Como abrir</h3>
+    <p>O arquivo usa <b>ponto e vírgula (;)</b> para separar as colunas e a codificação <b>UTF-8 com BOM</b>. Por isso o Excel em português abre direto, com os acentos corretos. Google Sheets e LibreOffice também abrem.</p>
+    <p>Se algum campo ficar tudo na mesma coluna, escolha o ponto e vírgula como separador ao importar.</p>
+    <h3>Textos protegidos</h3>
+    <p>Se um texto (como o nome do oponente ou uma nota) começar com <b>=</b>, <b>+</b>, <b>-</b> ou <b>@</b>, o arquivo coloca um apóstrofo (') na frente. Assim a planilha não tenta tratar o texto como fórmula.</p>
+    <div class="bar"><button class="btn" id="md_ok" type="button">⬇ Baixar</button><button class="btn sec" id="md_no" type="button">Cancelar</button></div>`;
+  document.body.append(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('#md_no').onclick = () => dlg.close();
+  dlg.querySelector('#md_ok').onclick = () => { baixarCSV(todas); dlg.close(); };
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.showModal();
 }
 
 // Exporta todas as partidas do jogador em CSV (separador ";" e UTF-8 com BOM, que o Excel em português abre direto).
