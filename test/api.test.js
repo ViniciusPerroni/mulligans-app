@@ -219,11 +219,12 @@ test('perfil: campos opcionais, foto validada e cada um só mexe no próprio', a
   assert.equal((await a('GET', '/api/perfil')).json.nick_arena, '');
 });
 
-test('gerenciar usuários é só do dono, mesmo para outro admin', async () => {
+test('gerenciar usuários: qualquer admin vê a lista e aprova; só o dono é "gerencia" e troca papéis', async () => {
   const outro = db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('outro@teste.com','Outro',?,'admin')`).run(hashSenha('senha-outro-123'));
   const cookie = `${COOKIE}=${criarSessao(db, outro.lastInsertRowid)}`;
-  assert.equal((await fetch(base + '/api/usuarios', { headers: { cookie } })).status, 403);
-  assert.equal((await fetch(base + '/api/usuarios/1/aprovar', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}' })).status, 403);
+  assert.equal((await fetch(base + '/api/usuarios', { headers: { cookie } })).status, 200);
+  assert.equal((await fetch(base + '/api/usuarios/1/aprovar', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}' })).status, 404); // já aprovado: autorizado, mas não há pedido
+  assert.equal((await fetch(base + '/api/usuarios/1', { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ papel: 'jogador' }) })).status, 403);
   assert.equal((await (await fetch(base + '/api/eu', { headers: { cookie } })).json()).user.gerencia, false);
   const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
   const dono = { cookie: `${COOKIE}=${criarSessao(db, donoId)}` };
@@ -338,4 +339,43 @@ test('tutorial de como contribuir: PDF só para logado', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'application/pdf');
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+});
+
+test('admin que não é o dono: aprova cadastros e concede conquistas, mas não edita guias nem troca papéis', async () => {
+  db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('admin2@teste.com','Admin Dois',?,'admin')`).run(hashSenha('senha-admin2-123'));
+  db.prepare(`INSERT INTO users (email,nome,senha,papel,aprovado) VALUES ('novo@teste.com','Novato',?,'jogador',0)`).run(hashSenha('senha-novo-123'));
+  db.prepare(`INSERT INTO users (email,nome,senha,papel,aprovado) VALUES ('novo2@teste.com','Novato Dois',?,'jogador',0)`).run(hashSenha('senha-novo2-123'));
+  const a2 = cliente();
+  await a2('POST', '/api/entrar', { email: 'admin2@teste.com', senha: 'senha-admin2-123' });
+  assert.equal((await a2('GET', '/api/eu')).json.user.gerencia, false); // não é o dono
+
+  // Pode: ver e aprovar/reprovar cadastros, conceder e remover conquistas.
+  const us = (await a2('GET', '/api/usuarios')).json;
+  const novo = us.find(u => u.email === 'novo@teste.com'), novo2 = us.find(u => u.email === 'novo2@teste.com');
+  assert.equal((await a2('POST', `/api/usuarios/${novo.id}/aprovar`, {})).status, 200);
+  assert.equal((await a2('POST', `/api/usuarios/${novo2.id}/reprovar`, {})).status, 200);
+  const c = await a2('POST', `/api/jogadores/${novo.id}/conquistas`, { codigo: 'festeiro', data: '2026-12-01' });
+  assert.equal(c.status, 201);
+  assert.equal((await a2('DELETE', `/api/jogadores/${novo.id}/conquistas/${c.json.id}`)).status, 200);
+
+  // Não pode: trocar papéis (nem o do dono), editar guias, criar ou excluir decks.
+  const donoId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
+  assert.equal((await a2('PUT', `/api/usuarios/${novo.id}`, { papel: 'admin' })).status, 403);
+  assert.equal((await a2('PUT', `/api/usuarios/${donoId}`, { papel: 'jogador' })).status, 403);
+  assert.equal(db.prepare('SELECT papel FROM users WHERE id=?').get(donoId).papel, 'admin');
+  const mu = { nome: 'Teste', postura: 'C', entram: ['+1 Swamp'], saem: ['-1 Wall of Roots'] };
+  assert.equal((await a2('POST', '/api/decks/spy-walls/matchups', mu)).status, 403);
+  assert.equal((await a2('PUT', '/api/decks/spy-walls/matchups/1', mu)).status, 403);
+  assert.equal((await a2('DELETE', '/api/decks/spy-walls/matchups/1')).status, 403);
+  assert.equal((await a2('PUT', '/api/decks/spy-walls/ordem', { ids: [] })).status, 403);
+  assert.equal((await a2('PUT', '/api/decks/spy-walls', { resumo: 'x' })).status, 403);
+  assert.equal((await a2('POST', '/api/decks', { nome: 'Outro' })).status, 403);
+  assert.equal((await a2('DELETE', '/api/decks/spy-walls')).status, 403);
+  assert.ok(db.prepare(`SELECT 1 FROM matchups WHERE deck_id='spy-walls'`).get()); // nada foi apagado
+
+  // Jogador comum não aprova nem concede.
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  assert.equal((await j('GET', '/api/usuarios')).status, 403);
+  assert.equal((await j('POST', `/api/jogadores/${novo.id}/conquistas`, { codigo: 'festeiro', data: '2026-12-01' })).status, 403);
 });

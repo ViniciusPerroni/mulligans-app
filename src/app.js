@@ -162,16 +162,16 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   });
 
   // ---------- Usuários (admin) ----------
-  app.get('/api/usuarios', exigirDono, (_req, res) => {
+  app.get('/api/usuarios', exigir('admin'), (_req, res) => {
     res.json(db.prepare('SELECT id,email,nome,papel,aprovado,criado_em FROM users ORDER BY aprovado, nome').all());
   });
   // Aprovar: a pessoa passa a poder entrar. Reprovar: o pedido some da lista (a pessoa pode pedir de novo).
-  app.post('/api/usuarios/:id/aprovar', exigirDono, (req, res) => {
+  app.post('/api/usuarios/:id/aprovar', exigir('admin'), (req, res) => {
     const r = db.prepare('UPDATE users SET aprovado=1 WHERE id=? AND aprovado=0').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
     res.json({ ok: true });
   });
-  app.post('/api/usuarios/:id/reprovar', exigirDono, (req, res) => {
+  app.post('/api/usuarios/:id/reprovar', exigir('admin'), (req, res) => {
     const r = db.prepare('DELETE FROM users WHERE id=? AND aprovado=0').run(req.params.id);
     if (!r.changes) return res.status(404).json({ erro: 'Pedido não encontrado.' });
     res.json({ ok: true });
@@ -247,7 +247,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.status(201).json({ id });
   });
 
-  app.put('/api/decks/:id', exigir('admin'), (req, res) => {
+  app.put('/api/decks/:id', exigirDono, (req, res) => {
     const atual = db.prepare('SELECT * FROM decks WHERE id=?').get(req.params.id);
     if (!atual) return res.status(404).json({ erros: ['Deck não encontrado.'] });
     const c = camposDeck(req.body || {}, atual);
@@ -293,20 +293,20 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   }
   const acharMu = (req) => db.prepare('SELECT * FROM matchups WHERE id=? AND deck_id=?').get(req.params.mid, req.params.id);
 
-  app.post('/api/decks/:id/matchups', exigir('admin'), (req, res) => salvarMatchup(req, res, null));
-  app.put('/api/decks/:id/matchups/:mid', exigir('admin'), (req, res) => {
+  app.post('/api/decks/:id/matchups', exigirDono, (req, res) => salvarMatchup(req, res, null));
+  app.put('/api/decks/:id/matchups/:mid', exigirDono, (req, res) => {
     const mu = acharMu(req);
     if (!mu) return res.status(404).json({ erros: ['Matchup não encontrado.'] });
     salvarMatchup(req, res, mu);
   });
-  app.delete('/api/decks/:id/matchups/:mid', exigir('admin'), (req, res) => {
+  app.delete('/api/decks/:id/matchups/:mid', exigirDono, (req, res) => {
     const mu = acharMu(req);
     if (!mu) return res.status(404).json({ erro: 'Matchup não encontrado.' });
     db.prepare('DELETE FROM matchups WHERE id=?').run(mu.id);
     db.prepare('UPDATE decks SET atualizado=? WHERE id=?').run(hoje(), req.params.id);
     res.json({ ok: true });
   });
-  app.put('/api/decks/:id/ordem', exigir('admin'), (req, res) => {
+  app.put('/api/decks/:id/ordem', exigirDono, (req, res) => {
     const ids = (req.body?.ids || []).map(Number);
     const upd = db.prepare('UPDATE matchups SET ordem=? WHERE id=? AND deck_id=?');
     db.transaction(() => ids.forEach((mid, i) => upd.run(i, mid, req.params.id)))();

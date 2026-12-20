@@ -112,7 +112,7 @@ function renderBarra() {
     <nav id="menu" hidden aria-label="Menu">
       <a class="mi mi-perfil" href="#/conta">${avatarHTML(eu.nome, eu.foto, 40)}<span style="min-width:0"><b>${esc(eu.nome)}</b><small>Editar perfil</small></span></a><hr>
       ${item('#/', 'Início')}${item('#/guias', 'Guias de side')}${item('#/partidas', 'Registro de partidas')}${item('#/conquistas', 'Conquistas')}${item('#/jogadores', 'Jogadores')}
-      ${eu.gerencia ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
+      ${pode('admin') ? item('#/usuarios', 'Gerenciar usuários', badge) : ''}<hr><button class="mi" id="sair-menu">Sair</button>
     </nav>` : '');
 }
 function fecharMenu() { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#mn').setAttribute('aria-expanded', 'false'); } }
@@ -127,7 +127,7 @@ $('#barra').addEventListener('click', (e) => {
 document.addEventListener('click', (e) => { if (!e.target.closest('#barra')) fecharMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
 async function contarPendentes() {
-  if (!eu?.gerencia) return;
+  if (!pode('admin')) return;   // admin vê os cadastros pendentes
   try {
     const n = (await api('GET', '/api/usuarios')).filter(u => !u.aprovado).length;
     if (n !== pendentes) { pendentes = n; renderBarra(); if (!location.hash.replace(/^#\/?/, '')) home(); }
@@ -147,7 +147,7 @@ function home() {
       <a class="grande" href="#/conquistas"><span class="ic" aria-hidden="true">🏆</span><b>Conquistas</b><span>Seus selos e o que falta para o próximo</span></a>
       <a class="grande" href="#/conta"><span class="ic" aria-hidden="true">👤</span><b>Perfil do jogador</b><span>Nicks, foto e equipe</span></a>
       <a class="grande" href="#/jogadores"><span class="ic" aria-hidden="true">👥</span><b>Jogadores</b><span>Veja o perfil dos outros jogadores</span></a>
-      ${eu.gerencia ? `<a class="grande" href="#/usuarios"><span class="ic" aria-hidden="true">🛡️</span><b>Gerenciar usuários</b><span>Aprovar cadastros e definir papéis${pendentes ? ` · ${pendentes} aguardando` : ''}</span></a>` : ''}
+      ${pode('admin') ? `<a class="grande" href="#/usuarios"><span class="ic" aria-hidden="true">🛡️</span><b>Gerenciar usuários</b><span>Aprovar cadastros${eu.gerencia ? ' e definir papéis' : ''}${pendentes ? ` · ${pendentes} aguardando` : ''}</span></a>` : ''}
     </nav>`;
 }
 
@@ -188,7 +188,7 @@ async function verDeck(id) {
     <p class="up">Atualizado em ${esc(D.atualizado)}</p>
     <div class="bar">
       <a class="btn" href="#/imprimir/${esc(D.id)}">⬇ Side em PDF (A4)</a>
-      ${pode('admin') ? `<a class="btn sec" href="#/editar/${esc(D.id)}">Editar guia</a>` : ''}
+      ${eu.gerencia ? `<a class="btn sec" href="#/editar/${esc(D.id)}">Editar guia</a>` : ''}
       <span class="mt" style="flex-basis:100%;margin:0">Competitivo: imprima o PDF e não use o app durante o evento.</span>
     </div>
     <details class="sum"><summary>Sobre o deck</summary><p>${esc(D.resumo)}</p>
@@ -640,7 +640,7 @@ function textoLista(t) {
 }
 
 async function editarDeck(id) {
-  if (!pode('admin') || (id === 'novo' && !eu.gerencia)) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  if (!eu?.gerencia) { location.hash = eu ? '#/' : '#/entrar'; return; }   // editar guias e decks: só o dono
   const novo = id === 'novo';
   const D = novo
     ? { nome: '', formato: 'Pauper', cores: '', cor: '#e3262b', resumo: '', planos: [], chave: [], posturas: { A: ['Agressor', '#e4002b'], K: ['Controle', '#1f6fd1'] }, lista: { Criaturas: [], Mágicas: [], Terrenos: [], Sideboard: [] }, lista_fonte: '', fonte: '', matchups: [] }
@@ -703,7 +703,7 @@ async function editarDeck(id) {
 }
 
 async function editarMatchup(id, mid) {
-  if (!pode('admin')) { location.hash = eu ? '#/' : '#/entrar'; return; }
+  if (!eu?.gerencia) { location.hash = eu ? '#/' : '#/entrar'; return; }   // editar guias: só o dono
   const D = await deck(id);
   const novo = mid === 'novo';
   const m = novo ? { nome: '', postura: Object.keys(D.posturas)[0], entram: [], saem: [], dicas: [] } : D.matchups.find(x => x.id === Number(mid));
@@ -736,7 +736,7 @@ async function editarMatchup(id, mid) {
 
 // ---------------- Usuários (admin) ----------------
 async function usuarios() {
-  if (!eu.gerencia) { location.hash = '#/'; return; }
+  if (!pode('admin')) { location.hash = '#/'; return; }
   topo('Gerenciar usuários');
   const todos = await api('GET', '/api/usuarios');
   const pend = todos.filter(u => !u.aprovado), us = todos.filter(u => u.aprovado);
@@ -744,9 +744,9 @@ async function usuarios() {
     <table class="tb">${pend.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
     <td style="white-space:nowrap"><button class="btn peq" data-aprovar="${u.id}">Aprovar</button>
     <button class="btn peq sec" data-reprovar="${u.id}">Reprovar</button></td></tr>`).join('')}</table><br>` : '<p class="mt">Nenhum cadastro aguardando aprovação.</p>'}
-    <p class="mt" style="margin-bottom:10px">Só admin edita os guias. Criar e excluir decks e gerenciar usuários é só do dono do app.</p>
+    <p class="mt" style="margin-bottom:10px">Qualquer admin aprova cadastros e registra conquistas. Editar guias, criar e excluir decks e trocar papéis é só do dono do app.</p>
     <table class="tb"><tr><th>Nome</th><th>Papel</th></tr>${us.map(u => `<tr><td>${esc(u.nome)}<br><small class="mt">${esc(u.email)}</small></td>
-    <td><select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select></td></tr>`).join('')}</table>`;
+    <td>${eu.gerencia ? `<select data-id="${u.id}" aria-label="Papel de ${esc(u.nome)}">${['jogador', 'editor', 'admin'].map(p => `<option${u.papel === p ? ' selected' : ''}>${p}</option>`).join('')}</select>` : esc(u.papel)}</td></tr>`).join('')}</table>`;
   tela.onchange = async (e) => {
     const s = e.target.closest('select[data-id]'); if (!s) return;
     try { await api('PUT', '/api/usuarios/' + s.dataset.id, { papel: s.value }); avisar('Papel atualizado.'); }
