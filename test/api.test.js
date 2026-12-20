@@ -219,6 +219,39 @@ test('perfil: campos opcionais, foto validada e cada um só mexe no próprio', a
   assert.equal((await a('GET', '/api/perfil')).json.nick_arena, '');
 });
 
+test('perfil: o jogador muda o próprio nome (obrigatório, até 60 caracteres, só o dele)', async () => {
+  const c = cliente();
+  await c('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  const original = (await c('GET', '/api/perfil')).json.nome;
+  assert.ok(original);
+
+  // Muda o nome: espaços sobrando saem, e o app inteiro passa a usar o novo.
+  const ok = await c('PUT', '/api/perfil', { nome: '  João   da  Silva ' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.nome, 'João da Silva');
+  assert.equal((await c('GET', '/api/eu')).json.user.nome, 'João da Silva');
+  assert.ok((await c('GET', '/api/jogadores')).json.some(j => j.nome === 'João da Silva'));
+
+  // Pedido sem nome (ex.: só trocando um nick) não mexe no nome.
+  assert.equal((await c('PUT', '/api/perfil', { nick_arena: 'arena1' })).json.nome, 'João da Silva');
+
+  // Vazio, só espaços ou grande demais são recusados, e o nome continua o mesmo.
+  assert.equal((await c('PUT', '/api/perfil', { nome: '' })).status, 400);
+  assert.equal((await c('PUT', '/api/perfil', { nome: '    ' })).status, 400);
+  assert.equal((await c('PUT', '/api/perfil', { nome: 'x'.repeat(61) })).status, 400);
+  assert.equal((await c('GET', '/api/perfil')).json.nome, 'João da Silva');
+  assert.equal((await c('PUT', '/api/perfil', { nome: 'x'.repeat(60) })).status, 200); // 60 pode
+
+  // Cada um só muda o próprio: o nome do admin não foi tocado, mesmo mandando um id.
+  const a = cliente();
+  await a('POST', '/api/entrar', { email: 'admin@teste.com', senha: 'senha-admin-123' });
+  assert.notEqual((await a('GET', '/api/perfil')).json.nome, 'João da Silva');
+  assert.equal((await c('PUT', '/api/perfil', { nome: 'Outro', id: 1, user_id: 1 })).status, 200);
+  assert.notEqual((await a('GET', '/api/perfil')).json.nome, 'Outro');
+
+  await c('PUT', '/api/perfil', { nome: original }); // devolve o nome para os outros testes
+});
+
 test('gerenciar usuários: qualquer admin vê a lista e aprova; só o dono é "gerencia" e troca papéis', async () => {
   const outro = db.prepare(`INSERT INTO users (email,nome,senha,papel) VALUES ('outro@teste.com','Outro',?,'admin')`).run(hashSenha('senha-outro-123'));
   const cookie = `${COOKIE}=${criarSessao(db, outro.lastInsertRowid)}`;

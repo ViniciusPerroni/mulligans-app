@@ -306,7 +306,8 @@ async function conta() {
   let foto = p.foto;       // '' = sem foto
   let fotoMudou = false;
   tela.innerHTML = `<form class="form" id="fp">
-    <p>${esc(eu.nome)} · ${esc(eu.email)} · <b>${esc(eu.papel)}</b></p>
+    <p id="quem">${esc(eu.email)} · <b>${esc(eu.papel)}</b></p>
+    <label for="nome">Nome</label><input id="nome" name="nome" maxlength="60" autocomplete="name" value="${esc(p.nome)}" required>
     <label>Foto</label>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span id="foto"></span>
@@ -340,7 +341,8 @@ async function conta() {
   });
   enviar($('#fp'), '#er', async (d) => {
     if (fotoMudou) d.foto = foto;
-    await api('PUT', '/api/perfil', d); fotoMudou = false; eu.foto = foto; renderBarra(); avisar('Perfil salvo.');
+    const salvo = await api('PUT', '/api/perfil', d);
+    fotoMudou = false; eu.foto = foto; eu.nome = salvo.nome; $('#nome').value = salvo.nome; mostrar(); renderBarra(); avisar('Perfil salvo.');
   });
   enviar($('#fs'), '#er2', async (d) => { await api('PUT', '/api/eu/senha', d); avisar('Senha alterada.'); $('#fs').reset(); });
 }

@@ -91,11 +91,18 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
   // ---------- Perfil (cada pessoa vê e edita só o próprio; todos os campos são opcionais) ----------
   const CAMPOS_PERFIL = ['nick_mtgo', 'nick_arena', 'nick_endstep', 'nick_melee', 'equipe'];
   const FOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
-  const lerPerfil = (id) => db.prepare(`SELECT ${CAMPOS_PERFIL.join(',')},foto FROM users WHERE id=?`).get(id);
+  const lerPerfil = (id) => db.prepare(`SELECT nome,${CAMPOS_PERFIL.join(',')},foto FROM users WHERE id=?`).get(id);
   app.get('/api/perfil', exigir(), (req, res) => res.json(lerPerfil(req.user.id)));
   app.put('/api/perfil', exigir(), (req, res) => {
     const corpo = req.body || {};
     const novo = {};
+    // O nome é obrigatório; se o pedido não trouxer o nome, o atual é mantido.
+    if (corpo.nome === undefined) novo.nome = lerPerfil(req.user.id).nome;
+    else {
+      novo.nome = String(corpo.nome).replace(/\s+/g, ' ').trim();
+      if (!novo.nome) return res.status(400).json({ erro: 'Informe seu nome.' });
+      if (novo.nome.length > 60) return res.status(400).json({ erro: 'O nome aceita no máximo 60 caracteres.' });
+    }
     for (const c of CAMPOS_PERFIL) {
       const v = String(corpo[c] ?? '').trim();
       if (v.length > 60) return res.status(400).json({ erro: 'Cada campo aceita no máximo 60 caracteres.' });
@@ -106,7 +113,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     else if (typeof corpo.foto !== 'string' || corpo.foto.length > 300_000 || !FOTO_OK.test(corpo.foto)) {
       return res.status(400).json({ erro: 'Foto inválida. Envie uma imagem JPG, PNG ou WebP pequena.' });
     } else novo.foto = corpo.foto;
-    db.prepare(`UPDATE users SET ${[...CAMPOS_PERFIL, 'foto'].map(c => c + '=@' + c).join(',')} WHERE id=@id`).run({ ...novo, id: req.user.id });
+    db.prepare(`UPDATE users SET ${['nome', ...CAMPOS_PERFIL, 'foto'].map(c => c + '=@' + c).join(',')} WHERE id=@id`).run({ ...novo, id: req.user.id });
     res.json(lerPerfil(req.user.id));
   });
 
