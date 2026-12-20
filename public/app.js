@@ -382,12 +382,37 @@ async function partidas() {
     ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
       <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
       <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
+    ${todas.length ? '<div class="bar"><button class="btn sec" id="csv" type="button">⬇ Exportar tudo (.csv)</button></div>' : ''}
     ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
       <span><b>${esc(p.deck_nome || 'Sem deck')} × ${esc(p.oponente)}</b>
       <small>${esc(dataBR(p.data))} · ${esc(TIPOS[p.tipo])}${p.evento ? ' · ' + esc(p.evento) : ''} · ${p.games.map(x => x.res).join(' ')}</small></span></a>`).join('')
       || (evs.length ? '' : '<p class="mt">Nenhum evento nem partida registrados ainda.</p>')}`;
+  const botao = $('#csv');
+  if (botao) botao.onclick = () => baixarCSV(todas);
+}
+
+// Exporta todas as partidas do jogador em CSV (separador ";" e UTF-8 com BOM, que o Excel em português abre direto).
+function baixarCSV(todas) {
+  // Evita que a planilha trate texto como fórmula (= + - @).
+  const cel = (v) => {
+    let t = String(v ?? '').replace(/\r?\n/g, ' ');
+    if (/^[=+\-@\t]/.test(t)) t = "'" + t;
+    return /[;"]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const cab = ['Data', 'Tipo', 'Evento', 'Rodada', 'Meu deck', 'Oponente', 'Resultado',
+    'Game 1 início', 'Game 1', 'Game 2 início', 'Game 2', 'Game 3 início', 'Game 3', 'Notas'];
+  const ini = { play: 'Play', draw: 'Draw' };
+  const linhas = [...todas].sort((x, y) => x.data.localeCompare(y.data) || x.id - y.id).map(p => {
+    const gs = [0, 1, 2].flatMap(i => { const g = p.games[i]; return g && g.res ? [ini[g.inicio] || '', g.res] : ['', '']; });
+    return [dataBR(p.data), TIPOS[p.tipo] || p.tipo, p.evento, p.rodada ?? '', p.deck_nome || '', p.oponente, p.resultado, ...gs, p.notas];
+  });
+  const txt = '\ufeff' + [cab, ...linhas].map(l => l.map(cel).join(';')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'mulligans-partidas-' + hojeISO() + '.csv';
+  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 
 async function editarPartida(pid, ctx = null) {
