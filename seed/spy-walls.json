@@ -3,7 +3,7 @@
  "nome": "Spy Walls",
  "formato": "Pauper",
  "cores": "Golgari (preto e verde)",
- "fonte": "The Mathematics of Spy Walls (Metafy), tradução PT-BR",
+ "fonte": "The Mathematics of Spy Walls, tradução PT-BR",
  "resumo": "Combo Golgari que usa paredes para gerar muita mana e criaturas que buscam terreno (landcyclers) para tirar todos os terrenos do grimório. Com o deck sem terrenos, Balustrade Spy tritura o grimório inteiro para o cemitério; o flashback de Dread Return reanima Lotleth Giant, que causa dano igual às criaturas no cemitério e mata de uma vez.",
  "planos": [
   "Combo determinístico: todos os terrenos fora do deck, Spy, Dread Return, Lotleth Giant.",

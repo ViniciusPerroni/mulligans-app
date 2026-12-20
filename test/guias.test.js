@@ -5,7 +5,7 @@ import { abrirBanco, importarSeed } from '../src/db.js';
 // Os guias não citam quem os criou: nem o nome (ou apelido) do autor, nem expressões como "o autor".
 // A fonte pode trazer o título do guia, a plataforma e a data, mas não o nome da pessoa.
 // Ao aceitar um guia novo, acrescente aqui o nome de quem o escreveu.
-const AUTORES = /mister\s*twin|luffy|chap[eé]u\s*de\s*palha|barff|hypergeomancer/i;
+const AUTORES = /mister\s*twin|luffy|chap[eé]u\s*de\s*palha|barff|hypergeomancer|metafy/i;
 const MENCAO = /\b(o|a|do|da|pelo|pela)\s+(autor|autora|criador|criadora)\b/i;
 
 test('os guias do seed não citam o nome de quem os criou', () => {
