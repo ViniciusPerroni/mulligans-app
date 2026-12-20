@@ -448,7 +448,7 @@ async function estatisticas() {
     <div class="fil">
       <div><label for="de">Data inicial</label><input id="de" type="date" value="${sem.de}"></div>
       <div><label for="ate">Data final</label><input id="ate" type="date" value="${sem.ate}"></div>
-      <div><label for="dk">Deck</label><select id="dk"><option value="">Todos os decks</option>${[...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>
+      <div class="fdk"><label for="dk">Deck</label><select id="dk"><option value="">Todos os decks</option>${[...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>
       <button class="btn sec" id="sem" type="button">Semestre atual</button>
       <button class="btn sec" id="tudo" type="button">Tudo</button>
     </div>
