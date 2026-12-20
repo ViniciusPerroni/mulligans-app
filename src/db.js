@@ -7,7 +7,7 @@ import { nomeOficial } from './nomes.js';
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 // Cada migração roda uma única vez, na ordem. Para mudar o banco, ADICIONE uma nova no fim; nunca edite uma antiga.
-const MIGRACOES = [
+export const MIGRACOES = [
   `CREATE TABLE users (
      id INTEGER PRIMARY KEY,
      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -105,10 +105,18 @@ const MIGRACOES = [
      criado_em TEXT NOT NULL DEFAULT (datetime('now'))
    );
    CREATE INDEX conquistas_user ON conquistas_concedidas(user_id);`,
+  // O evento passa a ter o deck do jogador (ele não troca de deck durante o evento). Eventos antigos recebem o deck
+  // mais usado nas partidas que já têm; os sem partidas ficam sem deck até o jogador escolher.
+  `ALTER TABLE eventos ADD COLUMN deck_id TEXT REFERENCES decks(id) ON DELETE SET NULL;
+   ALTER TABLE eventos ADD COLUMN meu_deck TEXT NOT NULL DEFAULT '';
+   UPDATE eventos SET deck_id = (SELECT p.deck_id FROM partidas p WHERE p.evento_id=eventos.id AND p.deck_id IS NOT NULL
+     GROUP BY p.deck_id ORDER BY COUNT(*) DESC, p.deck_id LIMIT 1);
+   UPDATE eventos SET meu_deck = COALESCE((SELECT p.meu_deck FROM partidas p WHERE p.evento_id=eventos.id AND p.meu_deck<>''
+     GROUP BY p.meu_deck ORDER BY COUNT(*) DESC, p.meu_deck LIMIT 1), '') WHERE deck_id IS NULL;`,
 ];
 
 // Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.
-function padronizarNomes(db) {
+export function padronizarNomes(db) {
   const mus = db.prepare('SELECT id, deck_id, nome FROM matchups ORDER BY deck_id, ordem, id').all();
   for (const m of mus) {
     const novo = nomeOficial(m.nome);

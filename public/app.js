@@ -369,7 +369,7 @@ async function partidas() {
       <p class="mt">O histórico contra cada oponente aparece no cartão do matchup, dentro do guia do deck.</p></details>` : ''}
     ${evs.length ? `<h2 style="margin:16px 0 8px">Eventos</h2>${evs.map(ev => `<a class="pt" href="#/evento/${ev.id}" style="--k:var(--red)">
       <span class="r" style="width:auto;min-width:44px">${ev.jogadas}/${ev.rodadas}</span>
-      <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
+      <span><b>${esc(ev.nome)}</b><small>${dataBR(ev.data)} · ${esc(ev.deck_nome || 'sem deck')} · ${ev.v}-${ev.d}-${ev.e}</small></span></a>`).join('')}` : ''}
     ${ps.length ? '<h2 style="margin:16px 0 8px">Partidas avulsas</h2>' : ''}
     ${ps.map(p => `<a class="pt" href="#/partida/${p.id}" style="--k:${COR_RES[p.resultado]}">
       <span class="r" style="color:${COR_RES[p.resultado]}">${p.resultado}</span>
@@ -392,6 +392,7 @@ async function editarPartida(pid, ctx = null) {
   }
   // A mesma lista (todos os decks conhecidos) serve para o meu deck e para o do oponente; 'Outro' abre um campo de texto.
   const meuNome = p.deck_id ? (ds.find(d => d.id === p.deck_id)?.nome || '') : p.meu_deck;
+  const fixo = ctx && (ctx.evento.deck_id || ctx.evento.meu_deck) ? ctx.evento : null; // deck definido no evento: não muda por rodada
   const lista = [...new Set([...nomes, ...ds.map(d => d.nome), meuNome, p.oponente].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
   const opcoesDeck = (sel) => `<option value="">Selecione…</option>${lista.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option>`;
   tela.innerHTML = `<form class="form" id="fm">
@@ -400,8 +401,9 @@ async function editarPartida(pid, ctx = null) {
     <label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(p.data)}" required></div>
       <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">`}
-    <label for="meu_sel">Meu deck</label><select id="meu_sel">${opcoesDeck(meuNome)}</select>
-    <input id="meu_txt" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" hidden>
+    ${fixo ? `<label>Meu deck</label><div style="font-size:16px"><b>${esc(fixo.deck_nome)}</b> <span class="mt" style="margin:0">· definido no evento</span></div>`
+      : `<label for="meu_sel">Meu deck</label><select id="meu_sel">${opcoesDeck(meuNome)}</select>
+    <input id="meu_txt" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" hidden>`}
     <label for="op_sel">Deck do oponente</label><select id="op_sel">${opcoesDeck(p.oponente)}</select>
     <input id="op_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck do oponente" style="margin-top:6px" hidden>
     <label>Games</label>
@@ -421,15 +423,15 @@ async function editarPartida(pid, ctx = null) {
     for (const x of seg.children) x.setAttribute('aria-pressed', String(!ativo && x === b));
   }));
   const alternar = (sel, txt) => { $(txt).hidden = $(sel).value !== '__outro'; if (!$(txt).hidden) $(txt).focus(); };
-  $('#meu_sel').onchange = () => alternar('#meu_sel', '#meu_txt');
+  if (!fixo) $('#meu_sel').onchange = () => alternar('#meu_sel', '#meu_txt');
   $('#op_sel').onchange = () => alternar('#op_sel', '#op_txt');
   const valor = (sel, txt) => ($(sel).value === '__outro' ? $(txt).value : $(sel).value).trim();
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const meu = valor('#meu_sel', '#meu_txt'), op = valor('#op_sel', '#op_txt');
+    const meu = fixo ? fixo.deck_nome : valor('#meu_sel', '#meu_txt'), op = valor('#op_sel', '#op_txt');
     // Se o meu deck tem guia, o adversário que existe nesse guia fica ligado ao matchup (histórico no guia).
-    const dk = ds.find(d => d.nome.toLowerCase() === meu.toLowerCase());
+    const dk = fixo ? ds.find(d => d.id === fixo.deck_id) : ds.find(d => d.nome.toLowerCase() === meu.toLowerCase());
     const mu = dk && (await deck(dk.id)).matchups.find(m => m.nome.toLowerCase() === op.toLowerCase());
     const corpo = { ...f, deck_id: dk ? dk.id : '', meu_deck: dk ? '' : meu, matchup_id: mu ? mu.id : null, oponente: mu ? '' : op,
       games: games.filter(g => g.res), ...(ctx ? { evento_id: ctx.evento.id, rodada: ctx.rodada } : {}) };
@@ -536,18 +538,39 @@ async function conceder(id) {
 }
 
 // ---------------- Eventos ----------------
-function novoEvento() {
+// Seletor de deck: decks com guia e nomes já usados, mais "Outro (digitar)". valor() devolve { deck_id, meu_deck }.
+async function seletorDeck(id, rotulo, atual = '') {
+  const [ds, nomes] = await Promise.all([decks(), api('GET', '/api/nomes-decks')]);
+  const lista = [...new Set([...nomes, ...ds.map(d => d.nome), atual].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
+  const txt = $.bind(null, '#' + id + '_txt'), sel = $.bind(null, '#' + id + '_sel');
+  return {
+    html: `<label for="${id}_sel">${rotulo}</label><select id="${id}_sel" required><option value="">Selecione…</option>${lista.map(n => `<option value="${esc(n)}"${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option></select>
+      <input id="${id}_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck" style="margin-top:6px" hidden>`,
+    ligar() { sel().onchange = () => { txt().hidden = sel().value !== '__outro'; if (!txt().hidden) txt().focus(); }; },
+    valor() {
+      const nome = (sel().value === '__outro' ? txt().value : sel().value).trim();
+      const dk = ds.find(d => d.nome.toLowerCase() === nome.toLowerCase());
+      return { deck_id: dk ? dk.id : '', meu_deck: dk ? '' : nome };
+    },
+  };
+}
+
+async function novoEvento() {
   if (!eu) { location.hash = '#/entrar'; return; }
   topo('Novo evento', '#/partidas');
+  const sd = await seletorDeck('dk', 'Seu deck no evento');
   tela.innerHTML = `<form class="form" id="fm">
     <label for="nome">Nome do evento</label><input id="nome" name="nome" maxlength="80" placeholder="Ex.: Liga da loja" autocomplete="off" required>
-    <label for="rodadas">Quantidade de rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" placeholder="Ex.: 4" required>
-    <p class="mt">O evento é salvo com a data de hoje, ${dataBR(hojeISO())}. Depois você registra uma partida por rodada.</p>
+    <div class="lin"><div><label for="data">Data do evento</label><input id="data" name="data" type="date" value="${hojeISO()}" required></div>
+      <div><label for="rodadas">Quantidade de rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" placeholder="Ex.: 4" required></div></div>
+    ${sd.html}
+    <p class="mt">Você joga o evento inteiro com esse deck, então ele vale para todas as rodadas. A data e o deck podem ser mudados depois. Depois de criar, você registra uma partida por rodada.</p>
     <div id="er"></div><div class="acoes"><button class="btn" type="submit">Criar evento</button></div></form>`;
+  sd.ligar();
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    try { const r = await api('POST', '/api/eventos', { nome: f.nome, rodadas: Number(f.rodadas), data: hojeISO() }); location.hash = '#/evento/' + r.id; }
+    try { const r = await api('POST', '/api/eventos', { nome: f.nome, rodadas: Number(f.rodadas), data: f.data, ...sd.valor() }); location.hash = '#/evento/' + r.id; }
     catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
   };
 }
@@ -556,8 +579,10 @@ async function verEvento(id) {
   if (!eu) { location.hash = '#/entrar'; return; }
   const ev = await api('GET', '/api/eventos/' + id);
   topo(ev.nome, '#/partidas');
+  const sd = await seletorDeck('dk', 'Deck do evento', ev.deck_nome || '');
   const porRodada = Object.fromEntries(ev.partidas.map(p => [p.rodada, p]));
-  tela.innerHTML = `<p class="mt" style="margin:0 0 10px">${dataBR(ev.data)} · ${ev.jogadas} de ${ev.rodadas} rodadas registradas</p>
+  tela.innerHTML = `<p class="mt" style="margin:0 0 10px">${dataBR(ev.data)} · <b>${esc(ev.deck_nome || 'sem deck definido')}</b> · ${ev.jogadas} de ${ev.rodadas} rodadas registradas</p>
+    ${ev.deck_nome ? '' : '<p class="mt" style="margin:0 0 10px;color:var(--fire)">Este evento ainda não tem deck. Escolha em "Editar evento".</p>'}
     <div class="st"><div><b>${ev.v}</b><span>vitórias</span></div><div><b>${ev.d}</b><span>derrotas</span></div>
       <div><b>${ev.e}</b><span>empates</span></div><div><b>${pct({ n: ev.jogadas, v: ev.v })}</b><span>de vitórias</span></div></div>
     ${Array.from({ length: ev.rodadas }, (_, i) => {
@@ -567,15 +592,19 @@ async function verEvento(id) {
         : `<a class="pt" href="#/evento/${ev.id}/rodada/${n}" style="--k:var(--ln)"><span class="r" style="color:var(--mut)">${n}</span>
         <span><b>Rodada ${n}</b><small>Toque para registrar a partida</small></span></a>`;
     }).join('')}
-    <details class="sum"><summary>Editar evento</summary><form id="fe">
+    <details class="sum"${ev.deck_nome ? '' : ' open'}><summary>Editar evento</summary><form id="fe">
       <label for="nome">Nome</label><input id="nome" name="nome" maxlength="80" value="${esc(ev.nome)}" required>
-      <label for="rodadas">Rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" value="${ev.rodadas}" required>
+      <div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(ev.data)}" required></div>
+      <div><label for="rodadas">Rodadas</label><input id="rodadas" name="rodadas" type="number" inputmode="numeric" min="1" max="30" value="${ev.rodadas}" required></div></div>
+      ${sd.html}
+      <p class="mt">Mudar a data ou o deck vale para todas as rodadas do evento.</p>
       <div id="er"></div><div class="acoes" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="submit">Salvar</button>
       <button class="btn sec" type="button" id="del">Excluir evento</button></div></form></details>`;
+  sd.ligar();
   $('#fe').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    try { await api('PUT', '/api/eventos/' + id, { nome: f.nome, rodadas: Number(f.rodadas) }); avisar('Evento salvo.'); rotear(); }
+    try { await api('PUT', '/api/eventos/' + id, { nome: f.nome, rodadas: Number(f.rodadas), data: f.data, ...sd.valor() }); avisar('Evento salvo.'); rotear(); }
     catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
   };
   $('#del').onclick = async () => {

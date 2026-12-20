@@ -222,14 +222,19 @@ test('gerenciar usuários é só do dono, mesmo para outro admin', async () => {
 test('eventos: nome e rodadas, uma partida por rodada, cada jogador só vê os seus', async () => {
   const j = cliente();
   await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
-  assert.equal((await j('POST', '/api/eventos', { nome: '', rodadas: 4 })).status, 400);
-  assert.equal((await j('POST', '/api/eventos', { nome: 'Liga', rodadas: 0 })).status, 400);
-  assert.equal((await j('POST', '/api/eventos', { nome: 'Liga', rodadas: 31 })).status, 400);
-  const c = await j('POST', '/api/eventos', { nome: 'Liga da loja', rodadas: 3, data: '2026-12-19' });
+  const base = { nome: 'Liga', rodadas: 3, data: '2026-12-19', deck_id: 'spy-walls' };
+  assert.equal((await j('POST', '/api/eventos', { ...base, nome: '' })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { ...base, rodadas: 0 })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { ...base, rodadas: 31 })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { ...base, data: undefined })).status, 400);   // a data é escolhida pelo jogador
+  assert.equal((await j('POST', '/api/eventos', { ...base, data: 'hoje' })).status, 400);
+  assert.equal((await j('POST', '/api/eventos', { ...base, deck_id: undefined })).status, 400); // precisa de deck
+  assert.equal((await j('POST', '/api/eventos', { ...base, deck_id: 'nao-existe' })).status, 400);
+  const c = await j('POST', '/api/eventos', { ...base, nome: 'Liga da loja' });
   assert.equal(c.status, 201);
   const id = c.json.id;
 
-  const jogo = (rodada, res = 'V') => ({ evento_id: id, rodada, deck_id: 'spy-walls', oponente: 'Elves', games: [{ inicio: 'play', res }, { inicio: 'draw', res }] });
+  const jogo = (rodada, res = 'V') => ({ evento_id: id, rodada, oponente: 'Elves', games: [{ inicio: 'play', res }, { inicio: 'draw', res }] });
   const r1 = await j('POST', '/api/partidas', { ...jogo(1), data: '1999-01-01', evento: 'ignorado' });
   assert.equal(r1.status, 201);
   assert.equal((await j('POST', '/api/partidas', jogo(1))).status, 409);   // rodada repetida
@@ -240,12 +245,27 @@ test('eventos: nome e rodadas, uma partida por rodada, cada jogador só vê os s
   assert.equal(ev.partidas.length, 2);
   assert.equal(ev.partidas[0].data, '2026-12-19');   // data e nome vêm do evento
   assert.equal(ev.partidas[0].evento, 'Liga da loja');
+  assert.equal(ev.deck_nome, 'Spy Walls');
+  assert.ok(ev.partidas.every(p => p.deck_id === 'spy-walls'));
+  // O deck é o do evento mesmo que a partida mande outro.
+  const outro = await j('POST', '/api/partidas', { ...jogo(3), deck_id: 'mono-red-madness' });
+  assert.equal(outro.status, 201);
+  assert.equal((await j('GET', `/api/eventos/${id}`)).json.partidas[2].deck_id, 'spy-walls');
+  assert.equal((await j('DELETE', `/api/partidas/${outro.json.id}`)).status, 200);
   assert.deepEqual([ev.v, ev.d, ev.jogadas], [1, 1, 2]);
   assert.equal((await j('GET', '/api/eventos')).json[0].jogadas, 2);
 
-  assert.equal((await j('PUT', `/api/eventos/${id}`, { nome: 'Liga', rodadas: 1 })).status, 400); // há partida na rodada 2
-  assert.equal((await j('PUT', `/api/eventos/${id}`, { nome: 'Liga nova', rodadas: 5 })).status, 200);
+  assert.equal((await j('PUT', `/api/eventos/${id}`, { ...base, rodadas: 1 })).status, 400); // há partida na rodada 2
+  assert.equal((await j('PUT', `/api/eventos/${id}`, { ...base, nome: 'Liga nova', rodadas: 5 })).status, 200);
   assert.equal((await j('GET', `/api/eventos/${id}`)).json.partidas[0].evento, 'Liga nova');
+
+  // Mudar a data e o deck do evento vale para todas as partidas dele.
+  assert.equal((await j('PUT', `/api/eventos/${id}`, { ...base, nome: 'Liga nova', rodadas: 5, data: '2026-12-01', deck_id: 'mono-red-madness' })).status, 200);
+  const depois = (await j('GET', `/api/eventos/${id}`)).json;
+  assert.equal(depois.data, '2026-12-01');
+  assert.equal(depois.deck_nome, 'Mono Red Madness');
+  assert.ok(depois.partidas.every(p => p.data === '2026-12-01' && p.deck_id === 'mono-red-madness'));
+  assert.equal((await j('GET', '/api/eventos')).json[0].deck_nome, 'Mono Red Madness');
 
   // Outro jogador não vê nem usa o evento.
   const a = cliente();

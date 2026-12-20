@@ -324,18 +324,18 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
       .filter(g => g.res);
     if (!games.length || games.length > 3) erros.push('Registre de 1 a 3 games.');
     // Partida de evento: nome e data vêm do evento, e a rodada precisa existir nele.
-    let data = b.data, evento = String(b.evento || '').trim(), evento_id = null, rodada = null;
+    let data = b.data, evento = String(b.evento || '').trim(), evento_id = null, rodada = null, deckDoEvento = null;
     if (b.evento_id) {
       const ev = db.prepare('SELECT * FROM eventos WHERE id=? AND user_id=?').get(Number(b.evento_id), userId);
       rodada = Number(b.rodada);
       if (!ev) erros.push('Evento não encontrado.');
       else if (!Number.isInteger(rodada) || rodada < 1 || rodada > ev.rodadas) erros.push('Rodada inválida.');
-      else { evento_id = ev.id; evento = ev.nome; data = ev.data; }
+      else { evento_id = ev.id; evento = ev.nome; data = ev.data; if (ev.deck_id || ev.meu_deck) deckDoEvento = ev; } // o deck é o do evento
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) erros.push('Informe a data.');
     const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
-    const deck_id = b.deck_id ? String(b.deck_id) : null;
-    const meu_deck = deck_id ? '' : nomeOficial(String(b.meu_deck || '').slice(0, 60));
+    const deck_id = deckDoEvento ? deckDoEvento.deck_id : b.deck_id ? String(b.deck_id) : null;
+    const meu_deck = deck_id ? '' : deckDoEvento ? deckDoEvento.meu_deck : nomeOficial(String(b.meu_deck || '').slice(0, 60));
     if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
     let matchup_id = b.matchup_id ? Number(b.matchup_id) : null;
     let oponente = nomeOficial(b.oponente);
@@ -389,23 +389,27 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     if (nome.length > 80) erros.push('O nome do evento aceita no máximo 80 caracteres.');
     const rodadas = Number(b.rodadas);
     if (!Number.isInteger(rodadas) || rodadas < 1 || rodadas > 30) erros.push('Informe a quantidade de rodadas, de 1 a 30.');
-    return { erros, nome, rodadas };
+    const data = String(b.data || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) erros.push('Informe a data do evento.');
+    const deck_id = b.deck_id ? String(b.deck_id) : null;
+    const meu_deck = deck_id ? '' : nomeOficial(String(b.meu_deck || '').slice(0, 60));
+    if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');
+    else if (!deck_id && !meu_deck) erros.push('Escolha o deck que você vai jogar no evento.');
+    return { erros, nome, rodadas, data, deck_id, meu_deck };
   }
   const SOMA_EV = `COUNT(p.id) jogadas, COALESCE(SUM(p.resultado='V'),0) v, COALESCE(SUM(p.resultado='D'),0) d, COALESCE(SUM(p.resultado='E'),0) e`;
   app.get('/api/eventos', exigir(), (req, res) => {
-    res.json(db.prepare(`SELECT ev.*, ${SOMA_EV} FROM eventos ev LEFT JOIN partidas p ON p.evento_id=ev.id
+    res.json(db.prepare(`SELECT ev.*, COALESCE(d.nome, NULLIF(ev.meu_deck,'')) deck_nome, ${SOMA_EV} FROM eventos ev LEFT JOIN decks d ON d.id=ev.deck_id LEFT JOIN partidas p ON p.evento_id=ev.id
       WHERE ev.user_id=? GROUP BY ev.id ORDER BY ev.data DESC, ev.id DESC LIMIT 200`).all(req.user.id));
   });
   app.post('/api/eventos', exigir(), (req, res) => {
-    const { erros, nome, rodadas } = lerEvento(req.body || {});
+    const { erros, nome, rodadas, data, deck_id, meu_deck } = lerEvento(req.body || {});
     if (erros.length) return res.status(400).json({ erros });
-    // A data é a do dia em que o evento é criado; o navegador manda a data local, senão vale a do servidor.
-    const data = /^\d{4}-\d{2}-\d{2}$/.test(req.body.data || '') ? req.body.data : new Date().toISOString().slice(0, 10);
-    const r = db.prepare('INSERT INTO eventos (user_id,nome,data,rodadas) VALUES (?,?,?,?)').run(req.user.id, nome, data, rodadas);
+    const r = db.prepare('INSERT INTO eventos (user_id,nome,data,rodadas,deck_id,meu_deck) VALUES (?,?,?,?,?,?)').run(req.user.id, nome, data, rodadas, deck_id, meu_deck);
     res.status(201).json({ id: Number(r.lastInsertRowid) });
   });
   app.get('/api/eventos/:id', exigir(), (req, res) => {
-    const ev = db.prepare(`SELECT ev.*, ${SOMA_EV} FROM eventos ev LEFT JOIN partidas p ON p.evento_id=ev.id
+    const ev = db.prepare(`SELECT ev.*, COALESCE(d.nome, NULLIF(ev.meu_deck,'')) deck_nome, ${SOMA_EV} FROM eventos ev LEFT JOIN decks d ON d.id=ev.deck_id LEFT JOIN partidas p ON p.evento_id=ev.id
       WHERE ev.id=? AND ev.user_id=? GROUP BY ev.id`).get(req.params.id, req.user.id);
     if (!ev) return res.status(404).json({ erro: 'Evento não encontrado.' });
     const partidas = db.prepare(`SELECT p.*, COALESCE(d.nome, NULLIF(p.meu_deck,'')) deck_nome FROM partidas p LEFT JOIN decks d ON d.id=p.deck_id
@@ -413,14 +417,23 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     res.json({ ...ev, partidas });
   });
   app.put('/api/eventos/:id', exigir(), (req, res) => {
-    const { erros, nome, rodadas } = lerEvento(req.body || {});
-    const ev = db.prepare('SELECT id FROM eventos WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
+    const { erros, nome, rodadas, data, deck_id, meu_deck } = lerEvento(req.body || {});
+    const ev = db.prepare('SELECT id, deck_id, meu_deck FROM eventos WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
     if (!ev) return res.status(404).json({ erros: ['Evento não encontrado.'] });
     const maior = db.prepare('SELECT COALESCE(MAX(rodada),0) m FROM partidas WHERE evento_id=?').get(ev.id).m;
     if (!erros.length && rodadas < maior) erros.push(`Já existe partida registrada na rodada ${maior}. Apague-a antes de diminuir as rodadas.`);
     if (erros.length) return res.status(400).json({ erros });
-    db.prepare('UPDATE eventos SET nome=?, rodadas=? WHERE id=?').run(nome, rodadas, ev.id);
-    db.prepare('UPDATE partidas SET evento=? WHERE evento_id=?').run(nome, ev.id);
+    // Nome, data e deck do evento valem para todas as partidas dele. Mudou o deck: as partidas passam para o novo e
+    // voltam a ser ligadas ao matchup do guia do novo deck (quando o oponente existe lá).
+    db.transaction(() => {
+      db.prepare('UPDATE eventos SET nome=?, rodadas=?, data=?, deck_id=?, meu_deck=? WHERE id=?').run(nome, rodadas, data, deck_id, meu_deck, ev.id);
+      db.prepare('UPDATE partidas SET evento=?, data=?, deck_id=?, meu_deck=? WHERE evento_id=?').run(nome, data, deck_id, meu_deck, ev.id);
+      if (deck_id !== ev.deck_id) {
+        const acha = db.prepare('SELECT id FROM matchups WHERE deck_id=? AND lower(nome)=lower(?)');
+        const liga = db.prepare('UPDATE partidas SET matchup_id=? WHERE id=?');
+        for (const p of db.prepare('SELECT id, oponente FROM partidas WHERE evento_id=?').all(ev.id)) liga.run(deck_id ? acha.get(deck_id, p.oponente)?.id ?? null : null, p.id);
+      }
+    })();
     res.json({ ok: true });
   });
   app.delete('/api/eventos/:id', exigir(), (req, res) => {
