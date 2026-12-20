@@ -446,11 +446,13 @@ async function estatisticas() {
   const sem = semestreDe(hojeISO());
   tela.innerHTML = `
     <div class="fil">
-      <div><label for="de">Data inicial</label><input id="de" type="date" value="${sem.de}"></div>
-      <div><label for="ate">Data final</label><input id="ate" type="date" value="${sem.ate}"></div>
+      <div class="fl">
+        <div><label for="de">Data inicial</label><input id="de" type="date" value="${sem.de}"></div>
+        <div><label for="ate">Data final</label><input id="ate" type="date" value="${sem.ate}"></div>
+        <button class="btn sec" id="sem" type="button">Semestre</button>
+        <button class="btn sec" id="tudo" type="button">Tudo</button>
+      </div>
       <div class="fdk"><label for="dk">Deck</label><select id="dk"><option value="">Todos os decks</option>${[...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>
-      <button class="btn sec" id="sem" type="button">Semestre atual</button>
-      <button class="btn sec" id="tudo" type="button">Tudo</button>
     </div>
     <div id="est"></div>`;
   const pc = (v, d) => (v + d ? Math.round(100 * v / (v + d)) : 0);
