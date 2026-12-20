@@ -56,3 +56,30 @@ test('a migração dos eventos dá a cada evento antigo o deck mais usado nas pa
   const evs = db.prepare('SELECT id, deck_id, meu_deck FROM eventos ORDER BY id').all().map(e => ({ ...e }));
   assert.deepEqual(evs, [{ id: 1, deck_id: 'd1', meu_deck: '' }, { id: 2, deck_id: null, meu_deck: 'Dredge' }, { id: 3, deck_id: null, meu_deck: '' }]);
 });
+
+test('a migração do tipo foguete refaz a tabela de partidas sem perder nada', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  const i = MIGRACOES.findIndex(m => typeof m === 'string' && m.includes('partidas_nova'));
+  MIGRACOES.slice(0, i).forEach(m => (typeof m === 'function' ? m(db) : db.exec(m))); // o banco como estava antes
+  db.exec(`INSERT INTO users (email,nome,senha) VALUES ('a@a.com','A','x');
+    INSERT INTO decks (id,nome) VALUES ('d','Deck');
+    INSERT INTO matchups (id,deck_id,nome,postura) VALUES (7,'d','Elves','A');
+    INSERT INTO eventos (id,user_id,nome,data,rodadas) VALUES (1,1,'E','2026-01-01',3);
+    INSERT INTO partidas (id,user_id,data,evento,tipo,deck_id,matchup_id,oponente,games,resultado,notas,evento_id,rodada,meu_deck)
+      VALUES (5,1,'2026-01-01','E','online','d',7,'Elves','[{"inicio":"play","res":"V"}]','V','nota',1,1,''),
+             (9,1,'2026-01-02','','casual',NULL,NULL,'Dredge','[]','D','',NULL,NULL,'Meu deck');`);
+  assert.throws(() => db.exec(`INSERT INTO partidas (user_id,data,tipo,oponente,resultado) VALUES (1,'2026-01-03','foguete','X','V')`)); // antes não existia
+  db.exec(MIGRACOES[i]);
+  const ps = db.prepare('SELECT id,tipo,deck_id,matchup_id,oponente,notas,evento_id,rodada,meu_deck FROM partidas ORDER BY id').all().map(p => ({ ...p }));
+  assert.deepEqual(ps, [
+    { id: 5, tipo: 'online', deck_id: 'd', matchup_id: 7, oponente: 'Elves', notas: 'nota', evento_id: 1, rodada: 1, meu_deck: '' },
+    { id: 9, tipo: 'casual', deck_id: null, matchup_id: null, oponente: 'Dredge', notas: '', evento_id: null, rodada: null, meu_deck: 'Meu deck' },
+  ]);
+  db.exec(`INSERT INTO partidas (user_id,data,tipo,oponente,resultado) VALUES (1,'2026-01-03','foguete','X','V')`); // agora vale
+  assert.throws(() => db.exec(`INSERT INTO partidas (user_id,data,tipo,oponente,resultado) VALUES (1,'2026-01-03','inventado','X','V')`));
+  assert.throws(() => db.exec(`INSERT INTO partidas (user_id,data,oponente,resultado,evento_id,rodada) VALUES (1,'2026-01-04','X','V',1,1)`)); // índice único da rodada
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='index' AND name IN ('partidas_user','partidas_rodada')").get().c, 2);
+  db.exec('DELETE FROM eventos WHERE id=1'); // o ON DELETE CASCADE do evento continua valendo
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM partidas WHERE evento_id=1').get().c, 0);
+});

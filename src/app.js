@@ -337,7 +337,7 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
       else { evento_id = ev.id; evento = ev.nome; data = ev.data; if (ev.deck_id || ev.meu_deck) deckDoEvento = ev; } // o deck é o do evento
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data || '')) erros.push('Informe a data.');
-    const tipo = ['regular', 'competitivo', 'casual', 'online'].includes(b.tipo) ? b.tipo : 'regular';
+    const tipo = ['regular', 'competitivo', 'casual', 'online', 'foguete'].includes(b.tipo) ? b.tipo : 'regular';
     const deck_id = deckDoEvento ? deckDoEvento.deck_id : b.deck_id ? String(b.deck_id) : null;
     const meu_deck = deck_id ? '' : deckDoEvento ? deckDoEvento.meu_deck : nomeOficial(String(b.meu_deck || '').slice(0, 60));
     if (deck_id && !db.prepare('SELECT 1 FROM decks WHERE id=?').get(deck_id)) erros.push('Deck não encontrado.');

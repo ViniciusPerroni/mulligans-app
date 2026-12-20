@@ -170,6 +170,18 @@ test('partidas: cada jogador vê só as suas, com estatísticas', async () => {
   assert.equal((await a('DELETE', `/api/partidas/${p.json.id}`)).status, 404);
 });
 
+test('partidas: Torneio Foguete é um tipo válido; tipo desconhecido vira regular', async () => {
+  const j = cliente();
+  await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });
+  const base = { data: '2026-12-19', deck_id: 'spy-walls', oponente: 'Elves', games: [{ inicio: 'play', res: 'V' }, { inicio: 'draw', res: 'V' }] };
+  const f = await j('POST', '/api/partidas', { ...base, tipo: 'foguete' });
+  assert.equal(f.status, 201);
+  const x = await j('POST', '/api/partidas', { ...base, tipo: 'inventado' });
+  const tipos = (await j('GET', '/api/partidas')).json.filter(p => [f.json.id, x.json.id].includes(p.id)).map(p => p.tipo).sort();
+  assert.deepEqual(tipos, ['foguete', 'regular']);
+  for (const id of [f.json.id, x.json.id]) await j('DELETE', `/api/partidas/${id}`);
+});
+
 test('admin muda papel; jogador não vê usuários', async () => {
   const j = cliente();
   await j('POST', '/api/entrar', { email: 'jogador@teste.com', senha: 'senha-jogador-1' });

@@ -162,3 +162,19 @@ test('conquistas especiais: como obter, aviso do capitão e contagem de quem já
   assert.equal(r2.contagem['deck-mestre'] ?? 0, 0);
   assert.equal(r2.contagem['primeiro-sangue'], 1);
 });
+
+test('Fogueteiro: 20 partidas de Torneio Foguete; o Foguete também conta como online (Grinder e Semana de Fogo)', () => {
+  const fog = (q, o = {}) => Array.from({ length: q }, () => partida({ tipo: 'foguete', ...o }));
+  let a = achar(calcularAutomaticas(fog(19)), 'fogueteiro');
+  assert.equal(a.ganha, false); assert.equal(`${a.atual}/${a.meta}`, '19/20');
+  assert.equal(achar(calcularAutomaticas(fog(20)), 'fogueteiro').ganha, true);
+  // Partida online comum não conta para o Fogueteiro.
+  assert.equal(achar(calcularAutomaticas(Array.from({ length: 25 }, () => partida({ tipo: 'online' }))), 'fogueteiro').atual, 0);
+  // Grinder: 21 entre online e foguete.
+  const misto = [...fog(11), ...Array.from({ length: 10 }, () => partida({ tipo: 'online' }))];
+  assert.equal(achar(calcularAutomaticas(misto), 'grinder').ganha, true);
+  assert.equal(achar(calcularAutomaticas(fog(20)), 'grinder').ganha, false);
+  // Semana de Fogo: 9 na mesma semana, contando o Foguete.
+  const semana = [...fog(4, { data: '2026-03-03' }), ...Array.from({ length: 5 }, () => partida({ data: '2026-03-04' }))];
+  assert.equal(achar(calcularAutomaticas(semana), 'semana-de-fogo').ganha, true);
+});

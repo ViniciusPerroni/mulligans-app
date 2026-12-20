@@ -41,6 +41,11 @@ const GLIFOS = {
   capitao: () => `<path d="M32 21L33.3 24.2H36.7L34 26.2L35 29.4L32 27.5L29 29.4L30 26.2L27.3 24.2H30.7Z M22.5 25.5L23.4 27.7H25.7L23.9 29L24.5 31.2L22.5 29.9L20.5 31.2L21.1 29L19.3 27.7H21.6Z M41.5 25.5L42.4 27.7H44.7L42.9 29L43.5 31.2L41.5 29.9L39.5 31.2L40.1 29L38.3 27.7H40.6Z" fill="${OU}"/>
     <rect x="19.5" y="33.5" width="25" height="15" rx="2.5" fill="${BR}" stroke="${PT}" stroke-width="1.5"/>
     <text x="32" y="46.2" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="17" fill="${VM}">C</text>`,
+  foguete: () => `<path d="M27 40L21.5 46.5V39.5L27 34.5Z M37 40L42.5 46.5V39.5L37 34.5Z" fill="${VM}" stroke="${BR}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M32 20C37.5 25.5 38.5 33 37.5 41H26.5C25.5 33 26.5 25.5 32 20Z" fill="${BR}" stroke="${PT}" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M32 20C34.2 22 35.6 24.2 36.4 26.6H27.6C28.4 24.2 29.8 22 32 20Z" fill="${VM}"/>
+    <circle cx="32" cy="32" r="3.2" fill="${PT}" stroke="${VM}" stroke-width="1.6"/>
+    <path d="M29.2 42.5C28.6 46.2 30.8 48.4 32 51C33.2 48.4 35.4 46.2 34.8 42.5Z" fill="${FG}" stroke="${OU}" stroke-width="1"/>`,
   // Vida de time
   bolo: () => `<path d="M24 38.5H40L37.5 47.5H26.5Z" fill="${PT}" stroke="${BR}" stroke-width="2.2" stroke-linejoin="round"/>
     <path d="M29 41V45.5M32 41V45.5M35 41V45.5" stroke="${VM}" stroke-width="1.6" stroke-linecap="round"/>

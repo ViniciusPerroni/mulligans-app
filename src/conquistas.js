@@ -47,8 +47,9 @@ const ESCADAS = {
     { meta: 20, codigo: 'deck-piloto', nome: 'Piloto Experiente', desc: 'De 20 a 49 partidas com o mesmo deck.', icone: 'cartas', nivel: 2 },
     { meta: 50, codigo: 'deck-mestre', nome: 'Mestre do Deck', desc: '50 ou mais partidas com o mesmo deck.', icone: 'caveira', nivel: 3 },
   ],
-  semana: [{ meta: 9, codigo: 'semana-de-fogo', nome: 'Semana de Fogo', desc: 'Mais de 8 partidas regulares ou online registradas na mesma semana (segunda a domingo).', icone: 'fogo', nivel: 2 }],
-  grinder: [{ meta: 21, codigo: 'grinder', nome: 'Grinder', desc: 'Mais de 20 partidas online registradas.', icone: 'monitor', nivel: 2 }],
+  semana: [{ meta: 9, codigo: 'semana-de-fogo', nome: 'Semana de Fogo', desc: 'Mais de 8 partidas regulares, online ou de Torneio Foguete registradas na mesma semana (segunda a domingo).', icone: 'fogo', nivel: 2 }],
+  grinder: [{ meta: 21, codigo: 'grinder', nome: 'Grinder', desc: 'Mais de 20 partidas online (ou de Torneio Foguete) registradas.', icone: 'monitor', nivel: 2 }],
+  fogueteiro: [{ meta: 20, codigo: 'fogueteiro', nome: 'Fogueteiro', desc: 'Registrar 20 partidas de Torneio Foguete.', icone: 'foguete', nivel: 2 }],
   sangue: [{ meta: 1, codigo: 'primeiro-sangue', nome: 'Primeiro Sangue', desc: 'Primeira vitória registrada.', icone: 'gota', nivel: 1 }],
   sequencia: [
     { meta: 3, codigo: 'embalado', nome: 'Embalado', desc: '3 vitórias seguidas.', icone: 'chamas', nivel: 1 },
@@ -100,11 +101,13 @@ export function calcularAutomaticas(partidas, eventos = []) {
   }
 
   const vitorias = ps.filter(p => p.resultado === 'V').length;
-  const online = ps.filter(p => p.tipo === 'online').length;
+  // Torneio Foguete é jogado online: conta para o Grinder e para a Semana de Fogo, além do Fogueteiro.
+  const online = ps.filter(p => p.tipo === 'online' || p.tipo === 'foguete').length;
+  const foguete = ps.filter(p => p.tipo === 'foguete').length;
 
   // Melhor semana de partidas regulares/online.
   const semanas = new Map();
-  for (const p of ps) if (p.tipo === 'regular' || p.tipo === 'online') { const s = segundaDaSemana(p.data); semanas.set(s, (semanas.get(s) || 0) + 1); }
+  for (const p of ps) if (p.tipo === 'regular' || p.tipo === 'online' || p.tipo === 'foguete') { const s = segundaDaSemana(p.data); semanas.set(s, (semanas.get(s) || 0) + 1); }
   const melhorSemana = Math.max(0, ...semanas.values());
 
   // Maior sequência de vitórias (empate ou derrota zera).
@@ -141,6 +144,7 @@ export function calcularAutomaticas(partidas, eventos = []) {
     degrau(ESCADAS.invicto, invictos),
     degrau(ESCADAS.semana, melhorSemana),
     degrau(ESCADAS.grinder, online),
+    degrau(ESCADAS.fogueteiro, foguete),
     degrau(ESCADAS.meta, oponentes.size),
   ];
 }

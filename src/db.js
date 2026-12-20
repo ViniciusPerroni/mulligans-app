@@ -113,6 +113,31 @@ export const MIGRACOES = [
      GROUP BY p.deck_id ORDER BY COUNT(*) DESC, p.deck_id LIMIT 1);
    UPDATE eventos SET meu_deck = COALESCE((SELECT p.meu_deck FROM partidas p WHERE p.evento_id=eventos.id AND p.meu_deck<>''
      GROUP BY p.meu_deck ORDER BY COUNT(*) DESC, p.meu_deck LIMIT 1), '') WHERE deck_id IS NULL;`,
+  // Novo tipo de partida "foguete" (Torneio Foguete). A lista de tipos é uma trava (CHECK) da tabela, e o SQLite não deixa
+  // alterá-la: a tabela é refeita igual, com o tipo novo, copiando todas as partidas (mesmos ids) e recriando os índices.
+  `CREATE TABLE partidas_nova (
+     id INTEGER PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     data TEXT NOT NULL,
+     evento TEXT NOT NULL DEFAULT '',
+     tipo TEXT NOT NULL DEFAULT 'regular' CHECK (tipo IN ('regular','competitivo','casual','online','foguete')),
+     deck_id TEXT REFERENCES decks(id) ON DELETE SET NULL,
+     matchup_id INTEGER REFERENCES matchups(id) ON DELETE SET NULL,
+     oponente TEXT NOT NULL,
+     games TEXT NOT NULL DEFAULT '[]',
+     resultado TEXT NOT NULL CHECK (resultado IN ('V','D','E')),
+     notas TEXT NOT NULL DEFAULT '',
+     criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+     evento_id INTEGER REFERENCES eventos(id) ON DELETE CASCADE,
+     rodada INTEGER,
+     meu_deck TEXT NOT NULL DEFAULT ''
+   );
+   INSERT INTO partidas_nova (id,user_id,data,evento,tipo,deck_id,matchup_id,oponente,games,resultado,notas,criado_em,evento_id,rodada,meu_deck)
+     SELECT id,user_id,data,evento,tipo,deck_id,matchup_id,oponente,games,resultado,notas,criado_em,evento_id,rodada,meu_deck FROM partidas;
+   DROP TABLE partidas;
+   ALTER TABLE partidas_nova RENAME TO partidas;
+   CREATE INDEX partidas_user ON partidas(user_id, data);
+   CREATE UNIQUE INDEX partidas_rodada ON partidas(evento_id, rodada) WHERE evento_id IS NOT NULL;`,
 ];
 
 // Migração em código (as demais são SQL). Se o nome oficial já existe no mesmo guia, o matchup mantém o nome antigo.

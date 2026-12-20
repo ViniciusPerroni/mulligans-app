@@ -346,7 +346,7 @@ async function conta() {
 }
 
 // ---------------- Partidas ----------------
-const TIPOS = { regular: 'Regular', competitivo: 'Competitivo', casual: 'Casual', online: 'Online' };
+const TIPOS = { regular: 'Regular', competitivo: 'Competitivo', casual: 'Casual', online: 'Online', foguete: 'Torneio Foguete' };
 const COR_RES = { V: 'var(--ok)', D: 'var(--red)', E: '#888' };
 const dataBR = (d) => String(d).split('-').reverse().join('/');
 const pct = (s) => (s.n ? Math.round(100 * s.v / s.n) : 0) + '%';
