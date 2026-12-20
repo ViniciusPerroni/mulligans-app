@@ -380,17 +380,20 @@ async function editarPartida(pid, ctx = null) {
     if (!achada) throw new Error('Partida não encontrada.');
     p = { ...achada, games: [...achada.games, ...Array(3).fill(null).map(() => ({ inicio: 'play', res: null }))].slice(0, 3) };
   }
+  // A mesma lista (todos os decks conhecidos) serve para o meu deck e para o do oponente; 'Outro' abre um campo de texto.
+  const meuNome = p.deck_id ? (ds.find(d => d.id === p.deck_id)?.nome || '') : p.meu_deck;
+  const lista = [...new Set([...nomes, ...ds.map(d => d.nome), meuNome, p.oponente].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
+  const opcoesDeck = (sel) => `<option value="">Selecione…</option>${lista.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option>`;
   tela.innerHTML = `<form class="form" id="fm">
     ${ctx ? `<p style="margin:0 0 4px"><b>${esc(ctx.evento.nome)}</b><br><span class="mt" style="margin:0">Rodada ${ctx.rodada} de ${ctx.evento.rodadas} · ${dataBR(ctx.evento.data)}</span></p>
     <input type="hidden" name="data" value="${esc(ctx.evento.data)}"><input type="hidden" name="evento" value="${esc(ctx.evento.nome)}">
     <label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<div class="lin"><div><label for="data">Data</label><input id="data" name="data" type="date" value="${esc(p.data)}" required></div>
       <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">`}
-    <label for="deck_id">Meu deck</label><select id="deck_id" name="deck_id">${ds.map(d => `<option value="${esc(d.id)}"${p.deck_id === d.id ? ' selected' : ''}>${esc(d.nome)}</option>`).join('')}<option value=""${p.deck_id ? '' : ' selected'}>Outro deck (digitar)…</option></select>
-    <input id="meu_deck" name="meu_deck" list="nomes" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" value="${esc(p.meu_deck)}">
-    <datalist id="nomes">${nomes.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    <label for="mu">Deck do oponente</label><select id="mu"></select>
-    <input id="oponente" name="oponente" list="nomes" maxlength="60" autocomplete="off" placeholder="Nome do deck do oponente" style="margin-top:6px" value="${esc(p.matchup_id ? '' : p.oponente)}">
+    <label for="meu_sel">Meu deck</label><select id="meu_sel">${opcoesDeck(meuNome)}</select>
+    <input id="meu_txt" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" hidden>
+    <label for="op_sel">Deck do oponente</label><select id="op_sel">${opcoesDeck(p.oponente)}</select>
+    <input id="op_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck do oponente" style="margin-top:6px" hidden>
     <label>Games</label>
     ${p.games.map((g, i) => `<div class="gm" data-i="${i}"><b>G${i + 1}</b>
       <div class="seg" data-k="inicio"><button type="button" data-v="play" aria-pressed="${g.inicio === 'play'}">Play</button><button type="button" data-v="draw" aria-pressed="${g.inicio === 'draw'}">Draw</button></div>
@@ -407,25 +410,22 @@ async function editarPartida(pid, ctx = null) {
     games[i][k] = ativo ? null : b.dataset.v;
     for (const x of seg.children) x.setAttribute('aria-pressed', String(!ativo && x === b));
   }));
-  const preencherMu = async () => {
-    const id = $('#deck_id').value;
-    const mus = id ? (await deck(id)).matchups : [];
-    $('#mu').innerHTML = `<option value="">Outro (digite abaixo)</option>` + mus.map(m => `<option value="${m.id}"${m.id === p.matchup_id ? ' selected' : ''}>${esc(m.nome)}</option>`).join('');
-    $('#mu').hidden = !id;          // sem guia, não há lista de matchups: só o campo de texto
-    $('#meu_deck').hidden = Boolean(id);
-    $('#oponente').hidden = Boolean($('#mu').value);
-  };
-  $('#deck_id').onchange = () => { p.matchup_id = null; preencherMu(); };
-  $('#mu').onchange = () => { $('#oponente').hidden = Boolean($('#mu').value); };
-  await preencherMu();
+  const alternar = (sel, txt) => { $(txt).hidden = $(sel).value !== '__outro'; if (!$(txt).hidden) $(txt).focus(); };
+  $('#meu_sel').onchange = () => alternar('#meu_sel', '#meu_txt');
+  $('#op_sel').onchange = () => alternar('#op_sel', '#op_txt');
+  const valor = (sel, txt) => ($(sel).value === '__outro' ? $(txt).value : $(sel).value).trim();
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const corpo = { ...f, matchup_id: $('#mu').value || null, oponente: $('#mu').value ? '' : f.oponente, games: games.filter(g => g.res),
-      ...(ctx ? { evento_id: ctx.evento.id, rodada: ctx.rodada } : {}) };
+    const meu = valor('#meu_sel', '#meu_txt'), op = valor('#op_sel', '#op_txt');
+    // Se o meu deck tem guia, o adversário que existe nesse guia fica ligado ao matchup (histórico no guia).
+    const dk = ds.find(d => d.nome.toLowerCase() === meu.toLowerCase());
+    const mu = dk && (await deck(dk.id)).matchups.find(m => m.nome.toLowerCase() === op.toLowerCase());
+    const corpo = { ...f, deck_id: dk ? dk.id : '', meu_deck: dk ? '' : meu, matchup_id: mu ? mu.id : null, oponente: mu ? '' : op,
+      games: games.filter(g => g.res), ...(ctx ? { evento_id: ctx.evento.id, rodada: ctx.rodada } : {}) };
     try {
       await api(nova ? 'POST' : 'PUT', nova ? '/api/partidas' : '/api/partidas/' + pid, corpo);
-      if (f.deck_id) localStorage.setItem('ultimoDeck', f.deck_id);
+      if (dk) localStorage.setItem('ultimoDeck', dk.id);
       avisar('Partida salva.'); location.hash = volta;
     } catch (err) { $('#er').innerHTML = caixaErros(err.erros); }
   };
