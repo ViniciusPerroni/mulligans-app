@@ -118,7 +118,7 @@ test('só admin concede e remove conquistas; todo logado vê as de todos', async
   // Outro jogador (e o próprio) enxergam a conquista concedida, tanto no perfil quanto na listagem.
   const admId = db.prepare(`SELECT id FROM users WHERE email='admin@teste.com'`).get().id;
   const vista = await admin('GET', `/api/jogadores/${idJog}/conquistas`);
-  assert.equal(vista.json.concedidas[0].nome, 'Top 8 CLM');
+  assert.equal(vista.json.concedidas[0].nome, 'Top 8 Finais CLM');
   assert.ok(vista.json.automaticas.length > 0);
   const lista = (await jog('GET', '/api/jogadores')).json;
   assert.ok(lista.find(j => j.id === idJog).conquistas.some(c => c.codigo === 'top8-clm'));
