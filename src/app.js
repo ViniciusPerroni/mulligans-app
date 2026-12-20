@@ -216,8 +216,9 @@ export function criarApp(db, { limiteLogin = 10, emailDono = '' } = {}) {
     chave: JSON.stringify((b.chave ?? J(atual.chave, [])).map(String).filter(Boolean)),
     posturas: JSON.stringify(b.posturas ?? J(atual.posturas, {})),
     lista: JSON.stringify(b.lista ?? J(atual.lista, {})),
-    lista_fonte: String(b.lista_fonte ?? atual.lista_fonte ?? '').trim(),
-    fonte: String(b.fonte ?? atual.fonte ?? '').trim(),
+    // Os guias não indicam a origem (autor, site ou link): estes campos ficam sempre vazios, mesmo que o pedido mande algo.
+    lista_fonte: '',
+    fonte: '',
     atualizado: hoje(),
   });
 

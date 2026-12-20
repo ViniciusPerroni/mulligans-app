@@ -193,11 +193,9 @@ async function verDeck(id) {
     </div>
     <details class="sum"><summary>Sobre o deck</summary><p>${esc(D.resumo)}</p>
       <h3>Como vence</h3><ul>${D.planos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      <h3>Cartas-chave</h3><div class="ch">${D.chave.map(x => `<span>${esc(x)}</span>`).join('')}</div>
-      ${D.fonte ? `<p class="mt">Fonte: ${esc(D.fonte)}</p>` : ''}</details>
+      <h3>Cartas-chave</h3><div class="ch">${D.chave.map(x => `<span>${esc(x)}</span>`).join('')}</div></details>
     <details class="sum"><summary>Lista do deck</summary><div class="dl">${Object.entries(D.lista).map(([g, c]) =>
-      `<div><h3>${esc(g)} (${nGrupo(c)})</h3>${c.map(([q, n]) => `<div class="cr"><b>${q}</b> ${esc(n)}</div>`).join('')}</div>`).join('')}</div>
-      ${D.lista_fonte ? `<p class="mt">${esc(D.lista_fonte)}</p>` : ''}</details>`;
+      `<div><h3>${esc(g)} (${nGrupo(c)})</h3>${c.map(([q, n]) => `<div class="cr"><b>${q}</b> ${esc(n)}</div>`).join('')}</div>`).join('')}</div></details>`;
   const cor = (p) => D.posturas[p]?.[1] || '#666';
   const nomeP = (p) => D.posturas[p]?.[0] || p;
   const desenhar = () => {
@@ -659,8 +657,6 @@ async function editarDeck(id) {
     <label for="chave">Cartas-chave (uma por linha)</label><textarea id="chave">${esc(D.chave.join('\n'))}</textarea>
     <label for="lista">Lista do deck — grupos com "# Nome" e cartas como "4 Nome". O grupo do side precisa se chamar "# Sideboard".</label>
     <textarea id="lista" style="min-height:260px;font-family:ui-monospace,monospace;font-size:14px">${esc(listaTexto(D.lista))}</textarea>
-    <label for="lista_fonte">Origem da lista (opcional)</label><input id="lista_fonte" value="${esc(D.lista_fonte)}">
-    <label for="fonte">Fonte do guia (opcional)</label><input id="fonte" value="${esc(D.fonte)}">
     <label>Posturas (letra, nome e cor)</label><div id="pst">${Object.entries(D.posturas).map(([k, [n, c]]) => linhaPostura(k, n, c)).join('')}</div>
     <button type="button" class="btn sec peq" id="addp">+ Postura</button>
     <div id="er"></div>
@@ -683,7 +679,7 @@ async function editarDeck(id) {
     }
     const corpo = { nome: $('#nome').value, cor: $('#cor').value, formato: $('#formato').value, cores: $('#cores').value, resumo: $('#resumo').value,
       planos: linhas($('#planos').value), chave: linhas($('#chave').value), lista: textoLista($('#lista').value),
-      lista_fonte: $('#lista_fonte').value, fonte: $('#fonte').value, posturas };
+      posturas };
     try {
       const r = await api(novo ? 'POST' : 'PUT', novo ? '/api/decks' : '/api/decks/' + id, corpo);
       limparCache(); avisar('Deck salvo.'); location.hash = '#/editar/' + r.id;

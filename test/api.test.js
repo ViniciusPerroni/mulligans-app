@@ -132,6 +132,16 @@ test('editar a lista não pode quebrar matchups existentes', async () => {
   assert.ok(r.json.erros.some(x => x.includes('Swamp')));
 });
 
+test('guias não guardam fonte nem origem da lista, mesmo que o pedido mande', async () => {
+  const e = clienteAdmin();
+  const r = await e('PUT', '/api/decks/spy-walls', { resumo: 'Resumo novo', fonte: 'Guia do Fulano', lista_fonte: 'https://exemplo.com/lista' });
+  assert.equal(r.status, 200);
+  const d = (await e('GET', '/api/decks/spy-walls')).json;
+  assert.equal(d.resumo, 'Resumo novo');   // o resto do pedido vale
+  assert.equal(d.fonte, '');
+  assert.equal(d.lista_fonte, '');
+});
+
 test('criar e excluir deck é só do dono; editor não consegue', async () => {
   const deck = { nome: 'Deck Teste', posturas: { A: ['Agressor', '#e4002b'] }, lista: { Main: [[60, 'Mountain']], Sideboard: [[1, 'Pyroblast']] } };
   const e = cliente();

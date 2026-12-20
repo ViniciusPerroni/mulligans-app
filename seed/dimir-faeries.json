@@ -4,7 +4,7 @@
  "formato": "Pauper",
  "cores": "Dimir (azul e preto)",
  "atualizado": "19/12/2026",
- "fonte": "Dimir Faeries Sideguide (resumo em PT-BR)",
+ "fonte": "",
  "resumo": "Tempo-controle azul e preto: Spellstutter Sprite e Counterspell anulam as jogadas-chave do oponente, enquanto Faerie Seer, Augur of Bolas e Baleful Strix geram valor e abrem espaço para os Ninjas. Thorn of the Black Rose (Monarca) e as compras mantêm o fluxo de cartas até o deck assumir o controle da partida.",
  "planos": [
   "Monarca cedo com Thorn of the Black Rose para ganhar no fluxo de cartas.",
@@ -162,7 +162,7 @@
    ]
   ]
  },
- "lista_fonte": "Lista do guia",
+ "lista_fonte": "",
  "matchups": [
   {
    "d": "Auras Hexproof",

@@ -22,7 +22,7 @@ Este app é mantido por vibe coding: o dono não programa. Siga estas regras sem
 - Itens no formato `+4 Nome` (entram) e `-4 Nome` (saem). Alternativas com ` / ` (ex.: `+3 Blue Elemental Blast / Hydroblast`).
 - Main com pelo menos 60 cartas, sideboard com no máximo 15. O grupo do side se chama `Sideboard`.
 - Nomes de cartas e de decks ficam **em inglês**, nunca traduzidos.
-- Os guias **não citam o nome (nem o apelido) de quem os criou**, nem escrevem "o autor". A fonte traz só o título do guia, a plataforma e a data. O teste `test/guias.test.js` barra isso; ao aceitar um guia novo, acrescente o nome do autor na lista dele.
+- Os guias **não indicam a origem**: nada de nome ou apelido de autor, "o autor", título do guia original, site, link ou data de fonte. Os campos `fonte` e `lista_fonte` ficam sempre vazios (o servidor ignora o que vier, e a tela não os mostra). O teste `test/guias.test.js` barra isso; ao aceitar um guia novo, acrescente o nome do autor na lista dele.
 - Se mudar uma regra, atualize os testes junto.
 
 ## Conquistas

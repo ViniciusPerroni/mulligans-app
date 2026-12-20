@@ -3,7 +3,7 @@
  "nome": "Mono Red Madness",
  "formato": "Pauper",
  "cores": "Vermelho",
- "fonte": "Sideboard Guide 2.0, resumo em PT-BR",
+ "fonte": "",
  "resumo": "Aggro vermelho que usa madness e descarte para gerar vantagem: Voldaren Epicure, Faithless Looting e Fiery Temper alimentam a mão, Sneaky Snacker volta do cemitério, e Guttersnipe e Kessig Flamebreather transformam cada mágica em dano. O deck alterna entre agressivo, tempo, controle e até combo, conforme o matchup.",
  "planos": [
   "Pressão cedo com criaturas de 1 mana e burn.",
@@ -707,7 +707,7 @@
    ]
   ]
  },
- "lista_fonte": "Lista do guia (MTGGoldfish)",
+ "lista_fonte": "",
  "atualizado": "19/12/2026",
  "cor": "#e4002b"
 }
