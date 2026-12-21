@@ -2,6 +2,7 @@
 // Todo texto vindo da API passa por esc() antes de ir para o HTML.
 
 import { icone } from './icones.js';
+import { combobox } from './combobox.js';
 import { calcularEstatisticas, semestreDe, nomeDoDeck } from './estatisticas.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -468,6 +469,7 @@ async function estatisticas() {
   topo('Minhas estatísticas', '#/partidas');
   const todas = await api('GET', '/api/partidas');
   const sem = semestreDe(hojeISO());
+  const cbDk = combobox({ id: 'dk', rotulo: 'Deck', itens: [...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)), estrito: true, vazio: 'Todos os decks', onChange: () => desenhar() });
   tela.innerHTML = `
     <div class="fil">
       <div class="fl">
@@ -476,7 +478,7 @@ async function estatisticas() {
         <button class="btn sec" id="sem" type="button">Semestre</button>
         <button class="btn sec" id="tudo" type="button">Tudo</button>
       </div>
-      <div class="fdk"><label for="dk">Deck</label><select id="dk"><option value="">Todos os decks</option>${[...new Set(todas.map(nomeDoDeck))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div>
+      <div class="fdk">${cbDk.html}</div>
     </div>
     <div id="est"></div>`;
   const pc = (v, d) => (v + d ? Math.round(100 * v / (v + d)) : 0);
@@ -489,7 +491,7 @@ async function estatisticas() {
       <span class="hv"><b>${n ? p + '%' : '—'}</b><small>${v}V ${d}D</small></span></div>`;
   };
   const desenhar = () => {
-    const s = calcularEstatisticas(todas, $('#de').value, $('#ate').value, $('#dk').value);
+    const s = calcularEstatisticas(todas, $('#de').value, $('#ate').value, cbDk.valor());
     const g = s.geral;
     if (!g.n) { $('#est').innerHTML = '<p class="mt">Nenhuma partida com esses filtros.</p>'; return; }
     const maxMes = Math.max(...s.porMes.map(m => m.n), 1);
@@ -516,9 +518,10 @@ async function estatisticas() {
       <h2 class="eh">Por matchup</h2>${mus.length ? tabela('Oponente', mus.map(m => linha(m.nome, m))) + '<p class="mt">Só oponentes com 3 partidas ou mais.</p>' : '<p class="mt">Ainda não há oponentes com 3 partidas ou mais nesse período.</p>'}
       <h2 class="eh">Por tipo de partida</h2>${tabela('Tipo', s.porTipo.map(t => linha(TIPOS[t.nome] || t.nome, t)))}`;
   };
-  $('#de').onchange = $('#ate').onchange = $('#dk').onchange = desenhar;
+  cbDk.ligar();
+  $('#de').onchange = $('#ate').onchange = desenhar;
   $('#sem').onclick = () => { const x = semestreDe(hojeISO()); $('#de').value = x.de; $('#ate').value = x.ate; desenhar(); };
-  $('#tudo').onclick = () => { $('#de').value = ''; $('#ate').value = ''; $('#dk').value = ''; desenhar(); };
+  $('#tudo').onclick = () => { $('#de').value = ''; $('#ate').value = ''; cbDk.definir(''); desenhar(); };
   desenhar();
 }
 
@@ -538,7 +541,8 @@ async function editarPartida(pid, ctx = null) {
   const meuNome = p.deck_id ? (ds.find(d => d.id === p.deck_id)?.nome || '') : p.meu_deck;
   const fixo = ctx && (ctx.evento.deck_id || ctx.evento.meu_deck) ? ctx.evento : null; // deck definido no evento: não muda por rodada
   const lista = [...new Set([...nomes, ...ds.map(d => d.nome), meuNome, p.oponente].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
-  const opcoesDeck = (sel, filtro = '') => `<option value="">Selecione…</option>${lista.filter(n => n.toLowerCase().includes(filtro.toLowerCase())).map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option>`;
+  const cbMeu = combobox({ id: 'meu', rotulo: 'Meu deck', itens: lista, valor: meuNome, placeholder: 'Busque ou digite o seu deck' });
+  const cbOp = combobox({ id: 'op', rotulo: 'Deck do oponente', itens: lista, valor: p.oponente, placeholder: 'Busque ou digite o deck do oponente' });
   tela.innerHTML = `<form class="form" id="fm">
     ${ctx ? `<p style="margin:0 0 4px"><b>${esc(ctx.evento.nome)}</b><br><span class="mt" style="margin:0">Rodada ${ctx.rodada} de ${ctx.evento.rodadas} · ${dataBR(ctx.evento.data)}</span></p>
     <input type="hidden" name="data" value="${esc(ctx.evento.data)}"><input type="hidden" name="evento" value="${esc(ctx.evento.nome)}">
@@ -546,10 +550,8 @@ async function editarPartida(pid, ctx = null) {
       <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">`}
     ${fixo ? `<label>Meu deck</label><div style="font-size:16px"><b>${esc(fixo.deck_nome)}</b> <span class="mt" style="margin:0">· definido no evento</span></div>`
-      : `<label for="meu_sel">Meu deck</label><input id="meu_f" type="search" autocomplete="off" placeholder="Filtrar pelo nome do deck…" aria-label="Filtrar meu deck" style="margin-bottom:6px"><select id="meu_sel">${opcoesDeck(meuNome)}</select>
-    <input id="meu_txt" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" hidden>`}
-    <label for="op_sel">Deck do oponente</label><input id="op_f" type="search" autocomplete="off" placeholder="Filtrar pelo nome do deck…" aria-label="Filtrar deck do oponente" style="margin-bottom:6px"><select id="op_sel">${opcoesDeck(p.oponente)}</select>
-    <input id="op_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck do oponente" style="margin-top:6px" hidden>
+      : cbMeu.html}
+    ${cbOp.html}
     <label>Games</label>
     ${p.games.map((g, i) => `<div class="gm" data-i="${i}"><b>G${i + 1}</b>
       <div class="seg" data-k="inicio"><button type="button" data-v="play" aria-pressed="${g.inicio === 'play'}">Play</button><button type="button" data-v="draw" aria-pressed="${g.inicio === 'draw'}">Draw</button></div>
@@ -566,25 +568,12 @@ async function editarPartida(pid, ctx = null) {
     games[i][k] = ativo ? null : b.dataset.v;
     for (const x of seg.children) x.setAttribute('aria-pressed', String(!ativo && x === b));
   }));
-  const alternar = (sel, txt) => { $(txt).hidden = $(sel).value !== '__outro'; if (!$(txt).hidden) $(txt).focus(); };
-  if (!fixo) $('#meu_sel').onchange = () => alternar('#meu_sel', '#meu_txt');
-  $('#op_sel').onchange = () => alternar('#op_sel', '#op_txt');
-  // Filtro por texto: recria as opções só com os decks que contêm o texto e já seleciona o primeiro resultado.
-  const filtrar = (campo, sel, txt) => {
-    $(campo).oninput = () => {
-      const f = $(campo).value.trim(), atual = $(sel).value;
-      $(sel).innerHTML = opcoesDeck(atual, f);
-      if (f && $(sel).value !== atual) $(sel).selectedIndex = $(sel).options.length > 2 ? 1 : 0;
-      $(txt).hidden = $(sel).value !== '__outro';
-    };
-  };
-  if (!fixo) filtrar('#meu_f', '#meu_sel', '#meu_txt');
-  filtrar('#op_f', '#op_sel', '#op_txt');
-  const valor = (sel, txt) => ($(sel).value === '__outro' ? $(txt).value : $(sel).value).trim();
+  if (!fixo) cbMeu.ligar();
+  cbOp.ligar();
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const meu = fixo ? fixo.deck_nome : valor('#meu_sel', '#meu_txt'), op = valor('#op_sel', '#op_txt');
+    const meu = fixo ? fixo.deck_nome : cbMeu.valor(), op = cbOp.valor();
     // Se o meu deck tem guia, o adversário que existe nesse guia fica ligado ao matchup (histórico no guia).
     const dk = fixo ? ds.find(d => d.id === fixo.deck_id) : ds.find(d => d.nome.toLowerCase() === meu.toLowerCase());
     const mu = dk && (await deck(dk.id)).matchups.find(m => m.nome.toLowerCase() === op.toLowerCase());
@@ -735,13 +724,12 @@ async function conceder(id) {
 async function seletorDeck(id, rotulo, atual = '') {
   const [ds, nomes] = await Promise.all([decks(), api('GET', '/api/nomes-decks')]);
   const lista = [...new Set([...nomes, ...ds.map(d => d.nome), atual].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
-  const txt = $.bind(null, '#' + id + '_txt'), sel = $.bind(null, '#' + id + '_sel');
+  const cb = combobox({ id, rotulo, itens: lista, valor: atual, placeholder: 'Busque ou digite o deck' });
   return {
-    html: `<label for="${id}_sel">${rotulo}</label><select id="${id}_sel" required><option value="">Selecione…</option>${lista.map(n => `<option value="${esc(n)}"${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option></select>
-      <input id="${id}_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck" style="margin-top:6px" hidden>`,
-    ligar() { sel().onchange = () => { txt().hidden = sel().value !== '__outro'; if (!txt().hidden) txt().focus(); }; },
+    html: cb.html,
+    ligar: () => cb.ligar(),
     valor() {
-      const nome = (sel().value === '__outro' ? txt().value : sel().value).trim();
+      const nome = cb.valor();
       const dk = ds.find(d => d.nome.toLowerCase() === nome.toLowerCase());
       return { deck_id: dk ? dk.id : '', meu_deck: dk ? '' : nome };
     },
