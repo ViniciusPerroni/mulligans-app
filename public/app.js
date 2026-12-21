@@ -538,7 +538,7 @@ async function editarPartida(pid, ctx = null) {
   const meuNome = p.deck_id ? (ds.find(d => d.id === p.deck_id)?.nome || '') : p.meu_deck;
   const fixo = ctx && (ctx.evento.deck_id || ctx.evento.meu_deck) ? ctx.evento : null; // deck definido no evento: não muda por rodada
   const lista = [...new Set([...nomes, ...ds.map(d => d.nome), meuNome, p.oponente].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en'));
-  const opcoesDeck = (sel) => `<option value="">Selecione…</option>${lista.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option>`;
+  const opcoesDeck = (sel, filtro = '') => `<option value="">Selecione…</option>${lista.filter(n => n.toLowerCase().includes(filtro.toLowerCase())).map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro">Outro (digitar)…</option>`;
   tela.innerHTML = `<form class="form" id="fm">
     ${ctx ? `<p style="margin:0 0 4px"><b>${esc(ctx.evento.nome)}</b><br><span class="mt" style="margin:0">Rodada ${ctx.rodada} de ${ctx.evento.rodadas} · ${dataBR(ctx.evento.data)}</span></p>
     <input type="hidden" name="data" value="${esc(ctx.evento.data)}"><input type="hidden" name="evento" value="${esc(ctx.evento.nome)}">
@@ -546,9 +546,9 @@ async function editarPartida(pid, ctx = null) {
       <div><label for="tipo">Tipo</label><select id="tipo" name="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}"${p.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <label for="evento">Evento ou local (opcional)</label><input id="evento" name="evento" value="${esc(p.evento)}" placeholder="Ex.: Liga da loja">`}
     ${fixo ? `<label>Meu deck</label><div style="font-size:16px"><b>${esc(fixo.deck_nome)}</b> <span class="mt" style="margin:0">· definido no evento</span></div>`
-      : `<label for="meu_sel">Meu deck</label><select id="meu_sel">${opcoesDeck(meuNome)}</select>
+      : `<label for="meu_sel">Meu deck</label><input id="meu_f" type="search" autocomplete="off" placeholder="Filtrar pelo nome do deck…" aria-label="Filtrar meu deck" style="margin-bottom:6px"><select id="meu_sel">${opcoesDeck(meuNome)}</select>
     <input id="meu_txt" maxlength="60" autocomplete="off" placeholder="Nome do seu deck" style="margin-top:6px" hidden>`}
-    <label for="op_sel">Deck do oponente</label><select id="op_sel">${opcoesDeck(p.oponente)}</select>
+    <label for="op_sel">Deck do oponente</label><input id="op_f" type="search" autocomplete="off" placeholder="Filtrar pelo nome do deck…" aria-label="Filtrar deck do oponente" style="margin-bottom:6px"><select id="op_sel">${opcoesDeck(p.oponente)}</select>
     <input id="op_txt" maxlength="60" autocomplete="off" placeholder="Nome do deck do oponente" style="margin-top:6px" hidden>
     <label>Games</label>
     ${p.games.map((g, i) => `<div class="gm" data-i="${i}"><b>G${i + 1}</b>
@@ -569,6 +569,17 @@ async function editarPartida(pid, ctx = null) {
   const alternar = (sel, txt) => { $(txt).hidden = $(sel).value !== '__outro'; if (!$(txt).hidden) $(txt).focus(); };
   if (!fixo) $('#meu_sel').onchange = () => alternar('#meu_sel', '#meu_txt');
   $('#op_sel').onchange = () => alternar('#op_sel', '#op_txt');
+  // Filtro por texto: recria as opções só com os decks que contêm o texto e já seleciona o primeiro resultado.
+  const filtrar = (campo, sel, txt) => {
+    $(campo).oninput = () => {
+      const f = $(campo).value.trim(), atual = $(sel).value;
+      $(sel).innerHTML = opcoesDeck(atual, f);
+      if (f && $(sel).value !== atual) $(sel).selectedIndex = $(sel).options.length > 2 ? 1 : 0;
+      $(txt).hidden = $(sel).value !== '__outro';
+    };
+  };
+  if (!fixo) filtrar('#meu_f', '#meu_sel', '#meu_txt');
+  filtrar('#op_f', '#op_sel', '#op_txt');
   const valor = (sel, txt) => ($(sel).value === '__outro' ? $(txt).value : $(sel).value).trim();
   $('#fm').onsubmit = async (e) => {
     e.preventDefault();
